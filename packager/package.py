@@ -11,7 +11,7 @@ import tarfile
 import zipfile
 
 from .archive import create
-from .elf import audit_file
+from .elf import audit_file, exports, symbols
 from .sources import WORK, checked, host_arch, resolve
 from .upstream import fetch, revision
 
@@ -121,6 +121,18 @@ def android_scripts(root):
             path.write_bytes(b'#!/system/bin/sh\n' + path.read_bytes().split(b'\n', 1)[1])
 
 
+def trim_shader_dependencies(folder, stubs):
+    # AOSP shaderc links Android framework libraries even for the CLI. The
+    # minimal bionic runtime lacks them. Keep any library actually imported.
+    for path in folder.iterdir():
+        if path.is_symlink() or not path.is_file() or not is_elf(path):
+            continue
+        output = subprocess.check_output(['readelf', '-Wd', '--dyn-syms', path], text=True)
+        for name in ('libandroid.so', 'liblog.so'):
+            if f'[{name}]' in output and not symbols(output, True).intersection(exports(stubs / name, 'readelf')):
+                subprocess.run(['patchelf', '--page-size', '16384', '--remove-needed', name, path], check=True)
+
+
 def audit_hosts(root):
     tc = root / 'toolchains/llvm/prebuilt/linux-aarch64'
     stubs = tc / 'sysroot/usr/lib/aarch64-linux-android/28'
@@ -184,6 +196,7 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         (shader / 'libc++.so').unlink(missing_ok=True)
         (prebuilt.parent / 'lib/libyasm.a').unlink(missing_ok=True)
         copy_files(host_root / 'shaders', shader)
+        trim_shader_dependencies(shader, toolchain / 'sysroot/usr/lib/aarch64-linux-android/28')
         if (host_root / 'bin/yasm').exists():
             shutil.copy2(host_root / 'bin/yasm', toolchain / 'bin/yasm')
         versioned_clang = toolchain / 'bin' / f'clang-{major}'

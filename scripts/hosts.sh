@@ -68,7 +68,7 @@ if [[ -d $src/shaderc ]]; then
     -DSHADERC_THIRD_PARTY_ROOT_DIR="$src" -DSPIRV-Headers_SOURCE_DIR="$src/spirv-headers" \
     -DSHADERC_SKIP_TESTS=ON -DSHADERC_SKIP_EXAMPLES=ON -DSHADERC_SKIP_COPYRIGHT_CHECK=ON \
     -DSPIRV_SKIP_TESTS=ON -DSHADERC_ENABLE_WGSL_OUTPUT=OFF -DENABLE_GLSLANG_BINARIES=OFF \
-    -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$PWD=/aide" -DCMAKE_EXE_LINKER_FLAGS='-pie -Wl,-z,max-page-size=16384'
+    -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$PWD=/aide" -DCMAKE_EXE_LINKER_FLAGS='-pie -Wl,--as-needed -Wl,-z,max-page-size=16384'
   ninja -C "$work/shader-build" -j4 glslc_exe spirv-as spirv-dis spirv-val spirv-opt spirv-cfg spirv-link spirv-reduce
   for exe in glslc spirv-{as,dis,val,opt,cfg,link,reduce}; do
     file=$(find "$work/shader-build" -type f -name "$exe" -print -quit)

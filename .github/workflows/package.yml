@@ -116,6 +116,10 @@ jobs:
         run: |
           tar --zstd -xf .work/final/stage.tar.zst -C .work
           cp .work/host-artifact/hosts.tar.gz .work/
+          if ! command -v patchelf; then
+            sudo apt-get update -qq
+            sudo apt-get install -y patchelf
+          fi
       - run: |
           args=()
           if [[ ${{ needs.route.outputs.direct }} != true ]]; then
@@ -154,8 +158,15 @@ jobs:
           test "$digest" = "$(jq -er .sha256 "$asset.json")"
           python3 -m packager.smoke "$asset"
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "$digest" > .work/sha256
         env:
           TAG: ${{ inputs.tag }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ndk-${{ inputs.tag }}-smoke
+          path: .work/sha256
+          if-no-files-found: error
+          retention-days: 14
   required:
     needs: [assemble, smoke]
     if: ${{ !cancelled() }}
