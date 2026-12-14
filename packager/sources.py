@@ -195,7 +195,9 @@ def hosts(tag):
             projects.append('toolchain/yasm')
         if any(n.endswith('/glslc') for n in z.namelist()):
             projects.extend('platform/external/shaderc/' + name for name in ('shaderc', 'spirv-headers', 'spirv-tools', 'glslang'))
-    revs = {name: checkout(name, 'refs/tags/ndk-' + tag, WORK / 'src' / name.split('/')[-1]) for name in projects}
+    # r22b reports ndk-r22 for the shader tools and shares r22's make/yasm.
+    host_tag = 'r22' if tag == 'r22b' else tag
+    revs = {name: checkout(name, 'refs/tags/ndk-' + host_tag, WORK / 'src' / name.split('/')[-1]) for name in projects}
     if 'toolchain/make' not in revs:
         revs['gnu/make'] = make_source(version)
     (WORK / 'host-revisions.json').write_text(json.dumps(revs, indent=2) + '\n')

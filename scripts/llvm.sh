@@ -27,6 +27,10 @@ common=(-G Ninja -S "$src/llvm" -DCMAKE_BUILD_TYPE=Release
 case $1 in
   configure)
     python3 -m packager.sources llvm
+    if ((major <= 14)); then
+      # Old LLVM relied on a transitive include removed from current libstdc++.
+      sed -i '1i#include <cstdint>' "$src/llvm/include/llvm/Support/Signals.h"
+    fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF
     generators=(llvm-tblgen clang-tblgen lldb-tblgen llvm-config)
