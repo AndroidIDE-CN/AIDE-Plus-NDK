@@ -32,13 +32,12 @@ case $1 in
       sed -i '1i#include <cstdint>' "$src/llvm/include/llvm/Support/Signals.h"
     fi
     if ((major <= 17)); then
-      # Bionic overloads open. Preserve the optional mode argument in LLDB.
-      for unit in common/PseudoTerminal posix/ConnectionFileDescriptorPosix posix/FileSystemPosix; do
-        file="$src/lldb/source/Host/$unit.cpp"
-        if [[ -f $file ]]; then
-          sed -i 's/RetryAfterSignal(-1, ::open, /RetryAfterSignal(-1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
-        fi
-      done
+      # Bionic overloads open. Preserve the optional mode argument in every
+      # LLDB Host source file; older revisions also use it from PipePosix and
+      # ProcessLauncherPosixFork, not only the three common call sites.
+      while IFS= read -r file; do
+        sed -i 's/RetryAfterSignal(-1, ::open, /RetryAfterSignal(-1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
+      done < <(grep -rl --include='*.cpp' 'RetryAfterSignal(-1, ::open,' "$src/lldb/source/Host")
     fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF
