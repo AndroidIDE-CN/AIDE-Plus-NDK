@@ -1,5 +1,29 @@
 {
   "format": 1,
   "repository": "AndroidIDE-CN/AIDE-Plus-NDK",
-  "packages": []
+  "packages": [
+    {
+      "id": "ndk-r29",
+      "kind": "ndk",
+      "version": "29.0.14206865",
+      "label": "NDK r29",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r29/ndk-r29-aarch64-linux-android.tar.xz",
+      "sha256": "33eb9ef60e5cbff366dc61f2591e82ee789c8b3a6f8022d1677b14587b37f25a",
+      "size": 333760452,
+      "archiveRoot": "android-ndk-r29",
+      "minApi": 28,
+      "expandedSize": 1732486797,
+      "prerelease": false,
+      "source": "Google Android NDK r29; official x86_64 archive SHA-1 verified",
+      "upstream": {
+        "sha1": "87e2bb7e9be5d6a1c6cdf5ec40dd4e0c6d07c30b",
+        "size": 783549481,
+        "url": "https://dl.google.com/android/repository/android-ndk-r29-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-14",
+        "packager": "1390a92ef75cc1c0c156ec91fc34daaeca91c36d"
+      }
+    }
+  ]
 }
