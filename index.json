@@ -70,6 +70,29 @@
         "date": "2026-12-14",
         "packager": "56afec16f9202cc7f917e431d482b21906696ad1"
       }
+    },
+    {
+      "id": "ndk-r27d",
+      "kind": "ndk",
+      "version": "27.3.13750724",
+      "label": "NDK r27d",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r27d/ndk-r27d-aarch64-linux-android.tar.xz",
+      "sha256": "3bb6852547a63259492e1ff0a94c419439df5dfc20557accf676cf492c7ee5d3",
+      "size": 288908688,
+      "archiveRoot": "android-ndk-r27d",
+      "minApi": 28,
+      "expandedSize": 1632092345,
+      "prerelease": false,
+      "source": "Google Android NDK r27d; official x86_64 archive SHA-1 verified",
+      "upstream": {
+        "sha1": "22105e410cf29afcf163760cc95522b9fb981121",
+        "size": 663956036,
+        "url": "https://dl.google.com/android/repository/android-ndk-r27d-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-14",
+        "packager": "56afec16f9202cc7f917e431d482b21906696ad1"
+      }
     }
   ]
 }
