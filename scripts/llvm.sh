@@ -25,7 +25,12 @@ case $1 in
     python3 -m packager.sources llvm
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF
-    ninja -j4 -C "$native" llvm-tblgen clang-tblgen clang-pseudo-gen clang-tidy-confusable-chars-gen lldb-tblgen llvm-config
+    generators=(llvm-tblgen clang-tblgen lldb-tblgen llvm-config)
+    ninja -C "$native" -t targets all > "$work/targets.txt"
+    for tool in clang-pseudo-gen clang-tidy-confusable-chars-gen llvm-min-tblgen; do
+      if grep -q "^$tool:" "$work/targets.txt"; then generators+=("$tool"); fi
+    done
+    ninja -j4 -C "$native" "${generators[@]}"
     version=$(jq -r .version "$work/lock.json")
     flags="-O2 -DNDEBUG -ffile-prefix-map=$PWD=/aide"
     cmake "${common[@]}" -B "$cross" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
