@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export SOURCE_DATE_EPOCH=946684800 LC_ALL=C TZ=UTC
+work=$PWD/.work
+ndk=$work/bootstrap/android-ndk-r29
+bin=$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin
+src=$work/llvm-project
+native=$work/native
+cross=$work/cross
+result=$work/llvm
+projects='clang;lld;clang-tools-extra;bolt;lldb'
+common=(-G Ninja -S "$src/llvm" -DCMAKE_BUILD_TYPE=Release
+  -DLLVM_ENABLE_PROJECTS="$projects" -DLLVM_TARGETS_TO_BUILD='AArch64;ARM;X86;RISCV'
+  -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF
+  -DLLVM_INCLUDE_DOCS=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_ZSTD=OFF
+  -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_LIBCXX=OFF
+  -DLLVM_ENABLE_BINDINGS=OFF -DLLVM_ENABLE_LIBPFM=OFF -DLLVM_ENABLE_LTO=OFF
+  -DLLVM_APPEND_VC_REV=OFF -DLLVM_PARALLEL_LINK_JOBS=1 -DLLVM_ENABLE_FFI=OFF
+  -DLLDB_ENABLE_PYTHON=OFF -DLLDB_ENABLE_CURSES=OFF -DLLDB_ENABLE_LIBEDIT=OFF
+  -DLLDB_ENABLE_LUA=OFF -DLLDB_ENABLE_LZMA=OFF -DLLDB_ENABLE_LIBXML2=OFF
+  -DLLDB_ENABLE_SWIG=OFF -DBOLT_ENABLE_RUNTIME=OFF)
+
+case $1 in
+  configure)
+    python3 -m packager.sources llvm
+    cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+      -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF
+    ninja -j4 -C "$native" llvm-tblgen clang-tblgen clang-pseudo-gen clang-tidy-confusable-chars-gen lldb-tblgen llvm-config
+    version=$(jq -r .version "$work/lock.json")
+    flags="-O2 -DNDEBUG -ffile-prefix-map=$PWD=/aide"
+    cmake "${common[@]}" -B "$cross" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+      -DLLVM_NATIVE_TOOL_DIR="$native/bin" -DLLVM_HOST_TRIPLE=aarch64-linux-android \
+      -DLLVM_DEFAULT_TARGET_TRIPLE=aarch64-linux-android28 -DLLVM_ENABLE_ZLIB=FORCE_ON \
+      -DLLVM_VERSION_PATCH="${version##*.}" -DLLVM_VERSION_SUFFIX='' -DCLANG_VENDOR="Android ($(jq -r .revision "$work/lock.json")) " \
+      -DCLANG_DEFAULT_LINKER=lld -DCLANG_DEFAULT_CXX_STDLIB=libc++ -DCLANG_DEFAULT_RTLIB=compiler-rt \
+      -DCMAKE_C_FLAGS_RELEASE="$flags" -DCMAKE_CXX_FLAGS_RELEASE="$flags" \
+      -DCMAKE_EXE_LINKER_FLAGS='-Wl,-z,max-page-size=16384 -Wl,--gc-sections -pie' \
+      -DCMAKE_SKIP_RPATH=ON -DLLVM_ENABLE_PIC=ON -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF
+    ;;
+  build)
+    targets=(clang clangd clang-check clang-format clang-scan-deps clang-tidy lld lldb lldb-argdumper
+      llvm-ar llvm-as llvm-bolt llvm-cfi-verify llvm-config llvm-cov llvm-cxxfilt llvm-dis llvm-dwarfdump
+      llvm-dwp llvm-ifs llvm-link llvm-ml llvm-modextract llvm-nm llvm-objcopy llvm-objdump llvm-profdata
+      llvm-rc llvm-readobj llvm-size llvm-strings llvm-symbolizer merge-fdata dsymutil sancov sanstats)
+    # End cleanly before the runner deadline. Only a time limit may be resumed.
+    status=0
+    timeout --signal=INT --kill-after=90 245m ninja -j4 -C "$cross" "${targets[@]}" || status=$?
+    if ((status == 124)) && [[ $2 != final ]]; then
+      echo 'Build will continue on the next runner'
+      exit 0
+    fi
+    if ((status != 0)); then exit "$status"; fi
+    mkdir -p "$result/bin"
+    for name in "${targets[@]}"; do
+      "$bin/llvm-strip" --strip-unneeded "$cross/bin/$name" -o "$result/bin/$name"
+      chmod 755 "$result/bin/$name"
+    done
+    cp "$work/lock.json" "$result/"
+    cp "$src/llvm/LICENSE.TXT" "$result/LLVM-LICENSE.txt"
+    ;;
+  checkpoint)
+    cd "$work"
+    df -h .
+    if [[ -f llvm/lock.json ]]; then
+      tar -cf - llvm | zstd -T2 -3 -o ../stage.tar.zst
+    else
+      tar --format=posix --exclude=.git -cf - llvm-project native cross lock.json | zstd -T2 -2 -o ../stage.tar.zst
+    fi
+    ;;
+  *) exit 2 ;;
+esac

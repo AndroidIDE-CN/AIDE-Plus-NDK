@@ -1,0 +1,32 @@
+name: package
+on:
+  workflow_call:
+    inputs:
+      tag: {required: true, type: string}
+  workflow_dispatch:
+    inputs:
+      tag: {required: true, type: string, default: r29}
+permissions: {}
+concurrency:
+  group: package-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  configure:
+    permissions: {contents: read}
+    uses: ./.github/workflows/llvm.yml
+    with: {tag: '${{ inputs.tag }}', stage: configure}
+  first:
+    needs: configure
+    permissions: {contents: read}
+    uses: ./.github/workflows/llvm.yml
+    with: {tag: '${{ inputs.tag }}', stage: first, previous: configure}
+  second:
+    needs: first
+    permissions: {contents: read}
+    uses: ./.github/workflows/llvm.yml
+    with: {tag: '${{ inputs.tag }}', stage: second, previous: first}
+  final:
+    needs: second
+    permissions: {contents: read}
+    uses: ./.github/workflows/llvm.yml
+    with: {tag: '${{ inputs.tag }}', stage: final, previous: second}
