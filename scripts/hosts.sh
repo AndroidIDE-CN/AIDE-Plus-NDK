@@ -41,8 +41,13 @@ for name in make yasm; do
     # Makefile.in. Refresh every generated input to avoid running maintainer
     # rules that require gnulib's intentionally omitted m4 files.
     find . -type f -name Makefile.in -exec touch {} +
-    # Configure with the target compiler. Yasm builds its own host-side generators.
-    CC_FOR_BUILD=cc BUILD_CC=cc bash configure --host=aarch64-linux-android --build=x86_64-linux-gnu \
+    config=()
+    if [[ $name == make ]]; then
+      # make 4.3 uses confstr(_CS_PATH) in its posix_spawn branch, absent on bionic.
+      config+=(--disable-posix-spawn)
+      sed -i 's|default_shell = "/bin/sh"|default_shell = "/system/bin/sh"|' src/job.c
+    fi
+    CC_FOR_BUILD=cc BUILD_CC=cc bash configure "${config[@]}" --host=aarch64-linux-android --build=x86_64-linux-gnu \
       --disable-nls --disable-dependency-tracking --disable-maintainer-mode --without-guile --disable-rpath --prefix=/system
     if [[ $name == make ]]; then
       make -j4 -C lib

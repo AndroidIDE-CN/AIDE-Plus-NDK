@@ -103,9 +103,9 @@ def rename_host_dirs(root, old, new):
         symlink_alias(folder / 'linux-x86_64', new)
 
 
-def assemble(tag, output, llvm=None, hosts=None, work=WORK):
+def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
     item = checked(tag)
-    arch = host_arch(item)
+    arch = 'x86_64' if force_custom else host_arch(item)
     upstream = fetch(item, Path(work), arch)
     top = f'android-ndk-{tag}'
     stage = Path(work) / 'assemble' / tag
@@ -223,9 +223,11 @@ def main():
     parser.add_argument('tag')
     parser.add_argument('--llvm')
     parser.add_argument('--hosts')
+    parser.add_argument('--force-custom', action='store_true')
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
-    print(json.dumps(assemble(args.tag, args.output, args.llvm, args.hosts), indent=2, sort_keys=True))
+    print(json.dumps(assemble(args.tag, args.output, args.llvm, args.hosts,
+                              force_custom=args.force_custom), indent=2, sort_keys=True))
 
 
 if __name__ == '__main__':

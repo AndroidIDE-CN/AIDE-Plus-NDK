@@ -1,0 +1,55 @@
+name: probe
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {required: true, type: string, default: r31-beta1}
+      run_id: {required: true, type: string, default: '49295722151'}
+permissions: {}
+jobs:
+  official:
+    runs-on: ubuntu-24.04-arm
+    permissions: {contents: read, actions: read}
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag }}
+      IMAGE: termux/termux-docker@sha256:79a8f193dbe58ff951313341e5951588183b3a48debc082395939fdf415f2f32
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ndk-${{ inputs.tag }}-package
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: .work
+      - name: Verify official provenance and extract the previously assembled package
+        run: |
+          asset=".work/ndk-$TAG-aarch64-linux-android.tar.xz"
+          python3 -m packager.upstream "$TAG" > .work/item.json
+          jq -e --slurpfile item .work/item.json '.directOfficialArm64 and .upstream == $item[0].arm64' "$asset.json"
+          test "$(sha256sum "$asset" | cut -d' ' -f1)" = "$(jq -er .sha256 "$asset.json")"
+          tar -xJf "$asset" -C .work
+          readelf -hlWd ".work/android-ndk-$TAG/toolchains/llvm/prebuilt/linux-aarch64/bin/clang"
+      - name: Prepare Android userspace for generic PRoot (not an AIDE device)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y proot
+          mkdir -p .work/rootfs
+          container=$(docker create "$IMAGE")
+          docker export "$container" | tar --no-same-owner -xf - -C .work/rootfs
+          docker rm "$container"
+      - name: PRoot child process check
+        run: |
+          export PROOT_NO_SECCOMP=1
+          proot -r "$PWD/.work/rootfs" -b /dev -b /proc -b "$PWD/.work/android-ndk-$TAG:/ndk" -w / /system/bin/sh -ec '
+            export PATH=/system/bin:/data/data/com.termux/files/usr/bin TMPDIR=/data/data/com.termux/files/usr/tmp
+            cd "$TMPDIR"
+            echo proot-android-shell-ok
+            cc=/ndk/toolchains/llvm/prebuilt/linux-aarch64/bin/clang
+            "$cc" --version
+            echo "int main(void) {return 0;}" > hello.c
+            "$cc" --target=aarch64-linux-android28 -fuse-ld=lld hello.c -o hello
+            ./hello'
+      - name: Android bionic audit
+        if: ${{ !cancelled() }}
+        run: python3 -m packager.elf ".work/android-ndk-$TAG/toolchains/llvm/prebuilt/linux-aarch64/bin" --readelf readelf

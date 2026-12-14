@@ -59,7 +59,7 @@ def ordered(lock, metadata):
 
 def prepare(tag):
     item = checked(tag)
-    arch = host_arch(item)
+    arch = 'x86_64' if os.environ.get('FORCE_CUSTOM') == 'true' else host_arch(item)
     path = fetch(item, WORK, arch)
     host_name = 'linux-arm64' if arch == 'arm64' else 'linux-x86_64'
     prefix = f'android-ndk-{tag}/toolchains/llvm/prebuilt/{host_name}/'
@@ -88,9 +88,9 @@ def prepare(tag):
             print('direct=' + str(arch == 'arm64').lower(), file=out)
 
 
-def route(tag):
+def route(tag, force_custom=False):
     item = checked(tag)
-    arch = host_arch(item)
+    arch = 'x86_64' if force_custom else host_arch(item)
     direct = arch == 'arm64'
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
@@ -140,4 +140,7 @@ def hosts(tag):
 
 
 if __name__ == '__main__':
-    {'prepare': prepare, 'route': route, 'llvm': llvm, 'hosts': hosts}[sys.argv[1]](*sys.argv[2:])
+    args = sys.argv[2:]
+    if sys.argv[1] == 'route' and len(args) > 1:
+        args[1] = args[1].lower() == 'true'
+    {'prepare': prepare, 'route': route, 'llvm': llvm, 'hosts': hosts}[sys.argv[1]](*args)

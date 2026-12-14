@@ -5,6 +5,7 @@ on:
       tag: {required: true, type: string}
       stage: {required: true, type: string}
       previous: {required: false, type: string, default: ''}
+      force_custom: {required: false, type: boolean, default: false}
 permissions: {}
 jobs:
   compile:
@@ -14,6 +15,7 @@ jobs:
     env:
       TAG: ${{ inputs.tag }}
       STAGE: ${{ inputs.stage }}
+      FORCE_CUSTOM: ${{ inputs.force_custom }}
     defaults:
       run: {shell: bash}
     steps:
