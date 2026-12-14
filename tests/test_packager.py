@@ -95,6 +95,7 @@ class PackageTests(unittest.TestCase):
         self.assertIn("reinterpret_cast<const uint8_t *>(zeros.data())", script)
         self.assertIn("void Serialize(FILE *t)", script)
         self.assertIn("missing Serializer private marker", script)
+        self.assertIn("createOrDie({std::string(ClBlacklist)}", script)
         self.assertIn('auto... mode', script)
 
     @unittest.skipIf(os.name == 'nt', 'Windows symlink privilege is not guaranteed')

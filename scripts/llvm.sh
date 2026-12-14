@@ -71,6 +71,10 @@ if marker not in text:
 path.write_text(text.replace(marker, insert, 1))
 PY
       fi
+      sancov="$src/llvm/tools/sancov/sancov.cpp"
+      if [[ -f $sancov ]] && grep -qF 'createOrDie({{ClBlacklist}}' "$sancov"; then
+        sed -i 's/createOrDie({{ClBlacklist}}/createOrDie({std::string(ClBlacklist)}/' "$sancov"
+      fi
     fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF
