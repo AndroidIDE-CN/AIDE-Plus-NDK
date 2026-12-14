@@ -3,6 +3,29 @@
   "repository": "AndroidIDE-CN/AIDE-Plus-NDK",
   "packages": [
     {
+      "id": "ndk-r31-beta1",
+      "kind": "ndk",
+      "version": "31.0.16996043-beta1",
+      "label": "NDK r31-beta1",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r31-beta1/ndk-r31-beta1-aarch64-linux-android.tar.xz",
+      "sha256": "eb5e02e9ecaa58a21a0eaefab8e7bf47e3679863f1627d5840d4362abead7078",
+      "size": 314374148,
+      "archiveRoot": "android-ndk-r31-beta1",
+      "minApi": 28,
+      "expandedSize": 1677362027,
+      "prerelease": true,
+      "source": "Google Android NDK r31-beta1; official x86_64 archive SHA-1 verified",
+      "upstream": {
+        "sha1": "2447e89ff0cba8cfd78a8d9cc5030a8fb9c20c40",
+        "size": 790644945,
+        "url": "https://dl.google.com/android/repository/android-ndk-r31-beta1-linux-x86_64.zip"
+      },
+      "build": {
+        "date": "2026-12-14",
+        "packager": "f56894f303507675f45da2323b893b0d9b4ed06a"
+      }
+    },
+    {
       "id": "ndk-r29",
       "kind": "ndk",
       "version": "29.0.14206865",
