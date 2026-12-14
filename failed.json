@@ -41,7 +41,7 @@
   },
   "r26b": {
     "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49333008673"
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49339240434"
   },
   "r26d": {
     "reason": "No public release after the build; inspect the failed job before retrying.",
