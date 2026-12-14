@@ -4,12 +4,29 @@ import tempfile
 import unittest
 import zipfile
 import hashlib
+from io import BytesIO
+from urllib.error import HTTPError
+from unittest.mock import patch
 
-from packager.sources import resolve, ordered, host_arch
+from packager.sources import resolve, ordered, host_arch, legacy_patches
 from packager.upstream import ROOT, parse, verify, revision
 
 
 class Sources(unittest.TestCase):
+    @patch('packager.sources.time.sleep')
+    @patch('packager.sources.urllib.request.urlopen')
+    def test_legacy_patch_download_retries(self, fetch, sleep):
+        transient = HTTPError('url', 503, 'unavailable', {}, None)
+        fetch.side_effect = [transient, BytesIO(b'W10=')]
+        self.assertEqual(legacy_patches('a' * 40), [])
+        sleep.assert_called_once_with(3)
+        for code, attempts in ((404, 1), (503, 3)):
+            fetch.reset_mock()
+            fetch.side_effect = HTTPError('url', code, 'failure', {}, None)
+            with self.assertRaises(HTTPError):
+                legacy_patches('a' * 40)
+            self.assertEqual(fetch.call_count, attempts)
+
     def test_initial(self):
         locks = json.loads((ROOT / 'versions.json').read_bytes())
         items = {r['tag']: r for r in locks['initial']}

@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 import tarfile
+import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -34,6 +36,18 @@ def host_arch(item):
     return 'arm64' if item.get('arm64') else 'x86_64'
 
 
+def legacy_patches(android):
+    url = f'{AOSP}toolchain/llvm_android/+/{android}/patches/PATCHES.json?format=TEXT'
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=90) as stream:
+                return json.loads(base64.b64decode(stream.read()))
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+
+
 def resolve(version, info, manifest, legacy_metadata=None):
     projects = {p.get('name'): p.get('revision') for p in ET.fromstring(manifest).findall('project')}
     if 'toolchain/llvm-project' not in projects:
@@ -47,9 +61,7 @@ def resolve(version, info, manifest, legacy_metadata=None):
         raise ValueError('Missing Clang version')
     if not info and version.split('.')[0] in ('11', '12'):
         if legacy_metadata is None:
-            url = f'{AOSP}toolchain/llvm_android/+/{android}/patches/PATCHES.json?format=TEXT'
-            with urllib.request.urlopen(url, timeout=90) as stream:
-                legacy_metadata = json.loads(base64.b64decode(stream.read()))
+            legacy_metadata = legacy_patches(android)
         return dict(project=project, android=android, revision=rev[1], version=version.splitlines()[0],
                     patches=sorted(active_patches(rev[1], legacy_metadata)))
     if not base:
