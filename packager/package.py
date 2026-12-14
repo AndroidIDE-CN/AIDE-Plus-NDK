@@ -1,5 +1,6 @@
 """Assemble an NDK tree with Android aarch64 host tools."""
 import argparse
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -10,9 +11,9 @@ import tarfile
 import zipfile
 
 from .archive import create
-from .elf import audit_tree
-from .sources import WORK, checked, host_arch
-from .upstream import fetch
+from .elf import audit_file
+from .sources import WORK, checked, host_arch, resolve
+from .upstream import fetch, revision
 
 
 def is_elf(path):
@@ -100,7 +101,47 @@ def rename_host_dirs(root, old, new):
             source.rename(target)
         if not target.is_dir():
             continue
-        symlink_alias(folder / 'linux-x86_64', new)
+        for alias in ('linux-x86_64', 'linux-arm64'):
+            if (folder / alias).exists():
+                raise FileExistsError(folder / alias)
+            symlink_alias(folder / alias, new)
+
+
+def android_scripts(root):
+    common = root / 'build/tools/ndk_bin_common.sh'
+    if common.is_file():
+        text = common.read_text().replace('arm64) HOST_ARCH=arm64;;', 'arm64|aarch64) HOST_ARCH=aarch64;;')
+        common.write_text(text)
+    for path in (root / 'ndk-build', root / 'build/ndk-build', *root.glob('toolchains/llvm/prebuilt/linux-aarch64/bin/*-clang*')):
+        if not path.is_file() or path.is_symlink():
+            continue
+        with path.open('rb') as f:
+            shebang = f.readline(128).strip()
+        if shebang in (b'#!/bin/sh', b'#!/usr/bin/env bash', b'#!/bin/bash'):
+            path.write_bytes(b'#!/system/bin/sh\n' + path.read_bytes().split(b'\n', 1)[1])
+
+
+def audit_hosts(root):
+    tc = root / 'toolchains/llvm/prebuilt/linux-aarch64'
+    stubs = tc / 'sysroot/usr/lib/aarch64-linux-android/28'
+    bundled = {p.name: p for p in (tc / 'lib').glob('liblldb.so*') if p.is_file()}
+    # Files under these exact roots are target inputs, not host tools.
+    targets = [tc / 'lib/clang', tc / 'sysroot', root / 'simpleperf/bin/android',
+               root / 'platforms', root / 'sysroot', root / 'sources/cxx-stl']
+    audited = set()
+    for path in sorted(root.rglob('*')):
+        if any(path.is_relative_to(d) for d in targets):
+            continue
+        if path.is_symlink():
+            if not path.resolve().is_relative_to(root.resolve()) or not path.exists():
+                raise ValueError(f'Invalid host alias: {path}')
+        elif path.is_file() and audit_file(path, stubs=stubs, bundled=bundled):
+            audited.add(path.resolve())
+    for tool in (tc / 'bin/clang', tc / 'bin/ld.lld', tc / 'bin/lldb', root / 'prebuilt/linux-aarch64/bin/make',
+                 root / 'prebuilt/linux-aarch64/bin/yasm', root / 'shader-tools/linux-aarch64/glslc'):
+        if tool.resolve() not in audited or not os.access(tool, os.X_OK):
+            raise ValueError(f'Missing host executable: {tool}')
+    print(f'ELF: {len(audited)} Android ARM64 host files verified against API 28')
 
 
 def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
@@ -114,6 +155,7 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
     stage.mkdir(parents=True)
     safe_extract_ndk(upstream, stage, top)
     root = stage / top
+    pkg_version = revision((root / 'source.properties').read_text(), item)
     if arch == 'arm64':
         rename_host_dirs(root, 'linux-arm64', 'linux-aarch64')
     else:
@@ -125,6 +167,11 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         if not llvm_bin.is_dir():
             raise ValueError('missing custom LLVM binaries')
         lock = json.loads((Path(llvm) / 'lock.json').read_bytes())
+        manifest = next(toolchain.glob('manifest_*.xml'))
+        expected = resolve((toolchain / 'AndroidVersion.txt').read_text(),
+                           (toolchain / 'clang_source_info.md').read_text(), manifest.read_bytes())
+        if any(lock.get(k) != v for k, v in expected.items()):
+            raise ValueError('LLVM build does not match the verified NDK manifest')
         major = lock['version'].split('.', 1)[0]
         remove_elfs(toolchain / 'bin')
         copy_files(llvm_bin, toolchain / 'bin')
@@ -134,6 +181,8 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         remove_elfs(prebuilt)
         copy_files(host_root / 'bin', prebuilt)
         remove_elfs(shader)
+        (shader / 'libc++.so').unlink(missing_ok=True)
+        (prebuilt.parent / 'lib/libyasm.a').unlink(missing_ok=True)
         copy_files(host_root / 'shaders', shader)
         if (host_root / 'bin/yasm').exists():
             shutil.copy2(host_root / 'bin/yasm', toolchain / 'bin/yasm')
@@ -153,17 +202,6 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         resource_copy = stage / 'clang-resources'
         if resources.exists():
             shutil.move(resources, resource_copy)
-            for version_dir in resource_copy.iterdir():
-                host_libs = version_dir / 'lib/linux'
-                if not host_libs.is_dir():
-                    continue
-                for host in ('x86_64', 'i386', 'arm', 'aarch64', 'riscv64'):
-                    path = host_libs / host
-                    if path.is_dir():
-                        shutil.rmtree(path)
-                for path in host_libs.glob('*.so*'):
-                    if '-android.' not in path.name:
-                        path.unlink()
         for name in ('lib', 'lib64', 'musl', 'python3'):
             path = toolchain / name
             if path.is_dir() and not path.is_symlink():
@@ -173,10 +211,19 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         if resource_copy.exists():
             (toolchain / 'lib').mkdir()
             shutil.move(resource_copy, toolchain / 'lib/clang')
+        copy_files(Path(llvm) / 'lib', toolchain / 'lib')
+        for obsolete in ('simpleperf/bin/linux', 'simpleperf/bin/windows', 'simpleperf/bin/darwin'):
+            if (root / obsolete).is_dir():
+                shutil.rmtree(root / obsolete)
         license_root = root / 'licenses/aide-plus-host-tools'
+        license_root.mkdir(parents=True)
+        shutil.copy2(Path(llvm) / 'LLVM-LICENSE.txt', license_root)
         if (host_root / 'licenses').is_dir():
             shutil.copytree(host_root / 'licenses', license_root, dirs_exist_ok=True)
         source_root = root / 'sources/aide-plus-host-tools'
+        source_root.mkdir(parents=True)
+        shutil.copy2(Path(llvm) / 'lock.json', source_root / 'llvm.json')
+        shutil.copytree(host_root / 'versions', source_root / 'versions')
         if (host_root / 'sources').is_dir():
             shutil.copytree(host_root / 'sources', source_root, dirs_exist_ok=True)
         if (host_root / 'host-revisions.json').is_file():
@@ -188,18 +235,15 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
             'Their source archives and license texts are kept under sources/ and licenses/.\n'
             'linux-x86_64 is a compatibility symlink to linux-aarch64 for NDK scripts.\n')
         rename_host_dirs(root, 'linux-x86_64', 'linux-aarch64')
-        copied_toolchain = root / 'toolchains/llvm/prebuilt/linux-aarch64'
-        for parent in ('toolchains/llvm/prebuilt/linux-aarch64/bin',
-                       'prebuilt/linux-aarch64/bin', 'shader-tools/linux-aarch64'):
-            audit_tree(root / parent, 'readelf', min_api=28)
+    android_scripts(root)
+    audit_hosts(root)
     asset = f'ndk-{tag}-aarch64-linux-android.tar.xz'
     output = Path(output)
     facts = create(root, output, top)
     if facts['size'] >= 2 * 1024**3:
         raise ValueError('package exceeds GitHub asset size limit')
-    revision = item['revision'] + ('-' + tag.partition('-')[2] if '-' in tag else '')
     meta = {
-        'tag': tag, 'kind': 'ndk', 'version': revision, 'label': f'NDK {tag}',
+        'tag': tag, 'kind': 'ndk', 'version': pkg_version, 'label': f'NDK {tag}',
         'asset': asset, 'archiveRoot': top, 'minApi': 28,
         'hostArch': arch, 'directOfficialArm64': arch == 'arm64',
         'prerelease': item['prerelease'], 'upstream': {
@@ -207,7 +251,7 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         'source': f"Google Android NDK {tag}; official {arch} archive SHA-1 verified",
         'build': {'packager': os.environ.get('GITHUB_SHA') or subprocess.check_output(
             ['git', 'rev-parse', 'HEAD'], text=True).strip(),
-                  'date': os.environ.get('BUILD_DATE', __import__('datetime').date.today().isoformat())},
+                  'date': os.environ.get('BUILD_DATE', date.today().isoformat())},
         **facts,
     }
     if arch == 'x86_64':

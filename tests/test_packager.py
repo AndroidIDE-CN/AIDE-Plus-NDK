@@ -7,7 +7,7 @@ import unittest
 import zipfile
 
 from packager.archive import create
-from packager.elf import audit_output
+from packager.elf import audit_output, symbols
 from packager.package import safe_extract_ndk
 
 
@@ -49,6 +49,29 @@ class ElfTests(unittest.TestCase):
         result = audit_output('clang', self.output())
         self.assertEqual(result['api'], 28)
         self.assertEqual(result['interpreter'], '/system/bin/linker64')
+
+    def test_gnu_readelf_android_description(self):
+        raw = self.output().replace('API: 28', 'description data: 1c 00 00 00 72 32 39')
+        self.assertEqual(audit_output('make', raw)['api'], 28)
+        with self.assertRaisesRegex(ValueError, 'exceeds'):
+            audit_output('make', raw.replace('1c 00', '1e 00'))
+
+    def test_versioned_imports(self):
+        required = symbols('1: 0 0 FUNC GLOBAL DEFAULT UND read@LIBC (2)', True)
+        offered = symbols('2: 0 1 FUNC GLOBAL DEFAULT 12 read@@LIBC', False)
+        self.assertEqual(required, {'read@LIBC'})
+        self.assertTrue(required <= offered)
+        self.assertNotIn('read@LIBC_Q', offered)
+        weak = '3: 0 0 NOTYPE WEAK DEFAULT UND _ZTHN4llvm8parallel11threadIndexE\n'
+        self.assertEqual(symbols(weak + '4: 0 0 FUNC WEAK DEFAULT UND read@LIBC_Q', True), {'read@LIBC_Q'})
+
+    def test_lldb_needs_library_and_runpath(self):
+        text = self.output() + '(NEEDED) Shared library: [liblldb.so]\n'
+        with self.assertRaisesRegex(ValueError, 'disallowed'):
+            audit_output('lldb', text)
+        with self.assertRaisesRegex(ValueError, 'RUNPATH'):
+            audit_output('lldb', text, bundled=['liblldb.so'])
+        audit_output('lldb', text + '(RUNPATH) Library runpath: [$ORIGIN/../lib]', bundled=['liblldb.so'])
 
     def test_rejects_wrong_interpreter_api_and_glibc(self):
         with self.assertRaisesRegex(ValueError, 'PT_INTERP'):

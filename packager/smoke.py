@@ -1,5 +1,6 @@
 """Run NDK host tools and real build paths in an Android bionic container."""
 import argparse
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -20,21 +21,36 @@ def smoke(archive):
             if len(roots) != 1 or any(Path(name).is_absolute() or '..' in Path(name).parts for name in names):
                 raise ValueError('archive must contain one safe root directory')
             root = roots.pop()
+            if not re.fullmatch(r'android-ndk-r\d+[a-z]?(?:-(?:beta|rc)\d+)?', root):
+                raise ValueError('unexpected NDK root')
             package.extractall(extracted, filter='data')
-        target = 'aarch64-linux-android' + '28'
+        target = 'aarch64-linux-android28'
         script = f'''set -eu
+export PATH=/system/bin:$PATH TMPDIR=/tmp
+cd /tmp
 NDK=/pkg/{root}
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-aarch64/bin"
 PREBUILT="$NDK/prebuilt/linux-aarch64/bin"
 SHADERS="$NDK/shader-tools/linux-aarch64"
-"$LLVM/clang" --version
+"$LLVM/clang" --version > clang.txt
+cat clang.txt
+grep -F "clang version $(head -1 "$LLVM/../AndroidVersion.txt")" clang.txt
+"$LLVM/ld.lld" --version
+"$LLVM/lldb" --version
 printf '#include <stdio.h>\\nint main(void) {{ puts("clang-link-run-ok"); }}\\n' > /tmp/hello.c
-"$LLVM/clang" --target={target} -fuse-ld=lld -pie /tmp/hello.c -o /tmp/hello
+"$LLVM/clang" --target={target} -v -fuse-ld=lld -pie /tmp/hello.c -o /tmp/hello 2>link.log || {{ cat link.log; exit 1; }}
+grep -F ld.lld link.log
 /tmp/hello
-"$PREBUILT/make" --version
-"$PREBUILT/yasm" --version
-"$SHADERS/glslc" --version
-printf 'void main() {{ gl_Position = vec4(0.0); }}\\n' > /tmp/smoke.vert
+for tool in "$PREBUILT/make" "$PREBUILT/yasm" "$SHADERS/glslc"; do
+  "$tool" --version > version.txt
+  cat version.txt
+  ref="$NDK/sources/aide-plus-host-tools/versions/${{tool##*/}}"
+  if test -f "$ref"; then
+    set -- $(head -1 "$ref")
+    grep -F "$1 $2" version.txt
+  fi
+done
+printf '#version 450\\nvoid main() {{ gl_Position = vec4(0.0); }}\\n' > /tmp/smoke.vert
 "$SHADERS/glslc" -fshader-stage=vert /tmp/smoke.vert -o /tmp/smoke.spv
 test -s /tmp/smoke.spv
 mkdir -p /tmp/ndk-smoke/jni
@@ -58,7 +74,7 @@ EOF
 test -s /tmp/ndk-smoke/libs/arm64-v8a/libsmoke.so
 '''
         subprocess.run([
-            'docker', 'run', '--rm', '--entrypoint', '/system/bin/sh',
+            'docker', 'run', '--rm', '--network=none', '--tmpfs', '/tmp:exec,mode=1777', '--entrypoint', '/system/bin/sh',
             '--volume', f'{extracted}:/pkg:ro', TERMUX_IMAGE, '-ec', script,
         ], check=True)
 

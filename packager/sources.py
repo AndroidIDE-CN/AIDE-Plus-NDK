@@ -122,7 +122,10 @@ def llvm():
     tree = WORK / 'llvm-project'
     scripts = WORK / 'llvm_android'
     checkout('toolchain/llvm_android', lock['android'], scripts)
-    version_file = (scripts / 'android_version.py').read_text()
+    version_path = scripts / 'src/llvm_android/android_version.py'
+    if not version_path.is_file():
+        version_path = scripts / 'android_version.py'
+    version_file = version_path.read_text()
     for key, value in (('_git_sha', lock['base']), ('_svn_revision', lock['revision'])):
         if not re.search(rf'''(?m)^{key}\s*=\s*['"]{re.escape(value)}['"]''', version_file):
             raise ValueError(f'NDK metadata and llvm_android disagree on {key}')
