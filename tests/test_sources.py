@@ -5,7 +5,7 @@ import unittest
 import zipfile
 import hashlib
 
-from packager.sources import resolve, ordered
+from packager.sources import resolve, ordered, host_arch
 from packager.upstream import ROOT, parse, verify, revision
 
 
@@ -17,6 +17,8 @@ class Sources(unittest.TestCase):
         self.assertEqual(items['r26b']['revision'], '26.1.10909125')
         self.assertTrue(items.keys() <= set(locks['known']))
         self.assertEqual(items['r29']['x86_64']['sha1'], '87e2bb7e9be5d6a1c6cdf5ec40dd4e0c6d07c30b')
+        self.assertEqual(host_arch(items['r31-beta1']), 'arm64')
+        self.assertEqual(host_arch(items['r29']), 'x86_64')
 
     def test_preview(self):
         def archive(arch, name):

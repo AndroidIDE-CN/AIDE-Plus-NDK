@@ -10,5 +10,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
       - run: python3 -m unittest discover -s tests -v
-      - run: for file in scripts/*.sh; do bash -n "$file" || exit 1; done
+      - run: for file in scripts/*.sh .github/scripts/*.sh; do bash -n "$file" || exit 1; done
       - run: python3 -m json.tool index.json

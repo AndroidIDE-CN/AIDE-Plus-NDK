@@ -1,0 +1,75 @@
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {description: 'Official NDK release tag', required: true, type: string, default: r29}
+      reuse_llvm_run_id: {description: 'Successful LLVM run ID when resuming', required: false, type: string, default: ''}
+      reuse_hosts_run_id: {description: 'Successful hosts run ID when resuming', required: false, type: string, default: ''}
+permissions: {}
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  package:
+    permissions: {actions: read, contents: read}
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ inputs.tag }}
+      reuse_llvm_run_id: ${{ inputs.reuse_llvm_run_id }}
+      reuse_hosts_run_id: ${{ inputs.reuse_hosts_run_id }}
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {actions: read, contents: write}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ndk-${{ inputs.tag }}-package
+          path: .work/package
+      - id: metadata
+        run: |
+          sidecar=".work/package/ndk-$TAG-aarch64-linux-android.tar.xz.json"
+          echo "label=$(jq -r .label "$sidecar")" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$(jq -r .prerelease "$sidecar")" >> "$GITHUB_OUTPUT"
+          jq -r '"Source: " + .source,
+                 "Upstream: " + .upstream.url,
+                 "Upstream SHA-1: " + .upstream.sha1,
+                 "Package SHA-256: " + .sha256,
+                 "Package size: " + (.size|tostring) + " bytes",
+                 "Packager commit: " + .build.packager,
+                 "Build date: " + .build.date' "$sidecar" > .work/release-notes.md
+      - name: Create or update GitHub Release
+        run: |
+          asset=".work/package/ndk-$TAG-aarch64-linux-android.tar.xz"
+          sidecar="$asset.json"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$asset" "$sidecar" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "${{ steps.metadata.outputs.label }}" --notes-file .work/release-notes.md
+          else
+            pre=()
+            if [[ '${{ steps.metadata.outputs.prerelease }}' == true ]]; then pre+=(--prerelease); fi
+            gh release create "$TAG" "$asset" "$sidecar" --repo "$GITHUB_REPOSITORY" \
+              --title "${{ steps.metadata.outputs.label }}" --notes-file .work/release-notes.md "${pre[@]}"
+          fi
+  update-index:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {contents: write}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+    concurrency:
+      group: update-ndk-index
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: true}
+      - run: bash .github/scripts/update_index.sh

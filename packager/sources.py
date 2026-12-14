@@ -24,6 +24,10 @@ def checked(tag):
     return item
 
 
+def host_arch(item):
+    return 'arm64' if item.get('arm64') else 'x86_64'
+
+
 def resolve(version, info, manifest):
     projects = {p.get('name'): p.get('revision') for p in ET.fromstring(manifest).findall('project')}
     project, android = (projects['toolchain/' + k] for k in ('llvm-project', 'llvm_android'))
@@ -55,25 +59,44 @@ def ordered(lock, metadata):
 
 def prepare(tag):
     item = checked(tag)
-    path = fetch(item, WORK)
-    prefix = f'android-ndk-{tag}/toolchains/llvm/prebuilt/linux-x86_64/'
+    arch = host_arch(item)
+    path = fetch(item, WORK, arch)
+    host_name = 'linux-arm64' if arch == 'arm64' else 'linux-x86_64'
+    prefix = f'android-ndk-{tag}/toolchains/llvm/prebuilt/{host_name}/'
     with zipfile.ZipFile(path) as z:
         manifests = [n for n in z.namelist() if re.fullmatch(re.escape(prefix) + r'(?:aosp_)?manifest_\d+.xml', n)]
         if not manifests:
             raise ValueError('Missing pinned LLVM manifest: ' + tag)
         lock = resolve(z.read(prefix + 'AndroidVersion.txt').decode(), z.read(prefix + 'clang_source_info.md').decode(),
                        z.read(sorted(manifests)[0]))
+    lock['host_arch'] = arch
+    lock['official_arm64'] = arch == 'arm64'
     (WORK / 'lock.json').write_text(json.dumps(lock, indent=2) + '\n')
     print(tag, lock['revision'], lock['project'], len(lock['patches']), 'patches')
-    # Keep the bootstrap compiler independent of the target NDK revision.
-    bootstrap = checked('r29') if tag != 'r29' else item
-    compiler = fetch(bootstrap, WORK) if item != bootstrap else path
-    subprocess.run(['unzip', '-q', '-o', compiler, '-d', WORK / 'bootstrap'], check=True)
+    # Official ARM64 packages are evaluated and repacked as-is. Custom builds
+    # use a stable x86_64 NDK as their native code generator.
+    bootstrap = None if arch == 'arm64' else (checked('r29') if tag != 'r29' else item)
+    if bootstrap:
+        compiler = fetch(bootstrap, WORK) if item != bootstrap else path
+        subprocess.run(['unzip', '-q', '-o', compiler, '-d', WORK / 'bootstrap'], check=True)
+    source_arch = 'x86_64' if bootstrap else arch
     key = hashlib.sha256((WORK / 'lock.json').read_bytes() + (ROOT / 'scripts/llvm.sh').read_bytes()
-                         + Path(__file__).read_bytes() + bootstrap['x86_64']['sha1'].encode()).hexdigest()
+                         + Path(__file__).read_bytes() + (bootstrap or item)[source_arch]['sha1'].encode()).hexdigest()
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
             print('key=' + key, file=out)
+            print('direct=' + str(arch == 'arm64').lower(), file=out)
+
+
+def route(tag):
+    item = checked(tag)
+    arch = host_arch(item)
+    direct = arch == 'arm64'
+    if 'GITHUB_OUTPUT' in os.environ:
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+            print('direct=' + str(direct).lower(), file=out)
+            print('arch=' + ('arm64' if direct else 'x86_64'), file=out)
+    print(tag, 'official arm64 package' if direct else 'custom bionic build')
 
 
 def checkout(project, ref, dest):
@@ -117,4 +140,4 @@ def hosts(tag):
 
 
 if __name__ == '__main__':
-    {'prepare': prepare, 'llvm': llvm, 'hosts': hosts}[sys.argv[1]](*sys.argv[2:])
+    {'prepare': prepare, 'route': route, 'llvm': llvm, 'hosts': hosts}[sys.argv[1]](*sys.argv[2:])

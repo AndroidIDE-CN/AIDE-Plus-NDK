@@ -37,6 +37,10 @@ for name in make yasm; do
   done
   (
     cd "$src/$name"
+    # Git checkout gives Makefile.am a newer timestamp than the pre-generated
+    # Makefile.in. Refresh every generated input to avoid running maintainer
+    # rules that require gnulib's intentionally omitted m4 files.
+    find . -type f -name Makefile.in -exec touch {} +
     # Configure with the target compiler. Yasm builds its own host-side generators.
     CC_FOR_BUILD=cc BUILD_CC=cc bash configure --host=aarch64-linux-android --build=x86_64-linux-gnu \
       --disable-nls --disable-dependency-tracking --disable-maintainer-mode --without-guile --disable-rpath --prefix=/system

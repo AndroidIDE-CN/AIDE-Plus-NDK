@@ -3,30 +3,121 @@ on:
   workflow_call:
     inputs:
       tag: {required: true, type: string}
+      reuse_llvm_run_id: {required: false, type: string, default: ''}
+      reuse_hosts_run_id: {required: false, type: string, default: ''}
   workflow_dispatch:
     inputs:
       tag: {required: true, type: string, default: r29}
+      reuse_llvm_run_id: {required: false, type: string, default: ''}
+      reuse_hosts_run_id: {required: false, type: string, default: ''}
 permissions: {}
 concurrency:
   group: package-${{ inputs.tag }}
   cancel-in-progress: false
 jobs:
+  route:
+    runs-on: ubuntu-24.04
+    permissions: {contents: read}
+    outputs:
+      direct: ${{ steps.route.outputs.direct }}
+      arch: ${{ steps.route.outputs.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - id: route
+        run: python3 -m packager.sources route "$TAG"
+        env:
+          TAG: ${{ inputs.tag }}
   configure:
+    needs: route
+    if: needs.route.outputs.direct != 'true' && inputs.reuse_llvm_run_id == ''
     permissions: {contents: read}
     uses: ./.github/workflows/llvm.yml
     with: {tag: '${{ inputs.tag }}', stage: configure}
   first:
     needs: configure
+    if: needs.route.outputs.direct != 'true' && inputs.reuse_llvm_run_id == ''
     permissions: {contents: read}
     uses: ./.github/workflows/llvm.yml
     with: {tag: '${{ inputs.tag }}', stage: first, previous: configure}
   second:
     needs: first
+    if: needs.route.outputs.direct != 'true' && inputs.reuse_llvm_run_id == ''
     permissions: {contents: read}
     uses: ./.github/workflows/llvm.yml
     with: {tag: '${{ inputs.tag }}', stage: second, previous: first}
   final:
     needs: second
+    if: needs.route.outputs.direct != 'true' && inputs.reuse_llvm_run_id == ''
     permissions: {contents: read}
     uses: ./.github/workflows/llvm.yml
     with: {tag: '${{ inputs.tag }}', stage: final, previous: second}
+  hosts:
+    needs: route
+    if: needs.route.outputs.direct != 'true' && inputs.reuse_hosts_run_id == ''
+    permissions: {contents: read}
+    uses: ./.github/workflows/hosts.yml
+    with: {tag: '${{ inputs.tag }}'}
+  assemble:
+    needs: [route, final, hosts]
+    if: >-
+      always() && needs.route.result == 'success' &&
+      (needs.route.outputs.direct == 'true' ||
+       ((inputs.reuse_llvm_run_id != '' || needs.final.result == 'success') &&
+        (inputs.reuse_hosts_run_id != '' || needs.hosts.result == 'success')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions: {actions: read, contents: read}
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - if: needs.route.outputs.direct != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.tag }}-final
+          run-id: ${{ inputs.reuse_llvm_run_id }}
+          github-token: ${{ github.token }}
+          path: .work/final
+      - if: needs.route.outputs.direct != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: hosts-${{ inputs.tag }}
+          run-id: ${{ inputs.reuse_hosts_run_id }}
+          github-token: ${{ github.token }}
+          path: .work/host-artifact
+      - if: needs.route.outputs.direct != 'true'
+        run: |
+          tar --zstd -xf .work/final/stage.tar.zst -C .work
+          cp .work/host-artifact/hosts.tar.gz .work/
+      - run: |
+          args=()
+          if [[ ${{ needs.route.outputs.direct }} != true ]]; then
+            args=(--llvm .work/llvm --hosts .work/hosts.tar.gz)
+          fi
+          python3 -m packager.package "$TAG" "${args[@]}" --output ".work/ndk-$TAG-aarch64-linux-android.tar.xz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ndk-${{ inputs.tag }}-package
+          path: |
+            .work/ndk-${{ inputs.tag }}-aarch64-linux-android.tar.xz
+            .work/ndk-${{ inputs.tag }}-aarch64-linux-android.tar.xz.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+  smoke:
+    needs: assemble
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ndk-${{ inputs.tag }}-package
+          path: .work/package
+      - run: python3 -m packager.smoke ".work/package/ndk-$TAG-aarch64-linux-android.tar.xz"
+        env:
+          TAG: ${{ inputs.tag }}

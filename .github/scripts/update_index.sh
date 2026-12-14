@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=${GITHUB_REPOSITORY:-AndroidIDE-CN/AIDE-Plus-NDK}
+git config user.name github-actions[bot]
+git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+git fetch origin main
+git switch -c index-update --track origin/main
+for attempt in 1 2 3 4 5; do
+  git fetch origin main
+  git pull --rebase -Xtheirs origin main
+  python3 -m packager.index --repository "$repo"
+  git add index.json
+  if git diff --cached --quiet; then
+    exit 0
+  fi
+  git commit -m 'chore: 更新 NDK 发布索引'
+  if git push origin HEAD:main; then
+    exit 0
+  fi
+done
+echo 'Could not push index.json after five fast-forward retries' >&2
+exit 1
