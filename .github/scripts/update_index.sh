@@ -3,11 +3,10 @@ set -euo pipefail
 repo=${GITHUB_REPOSITORY:-AndroidIDE-CN/AIDE-Plus-NDK}
 git config user.name github-actions[bot]
 git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-git fetch origin main
-git switch -c index-update --track origin/main
 for attempt in 1 2 3 4 5; do
   git fetch origin main
-  git pull --rebase -Xtheirs origin main
+  # Discard only the parent of the failed push, never rebase stale index data.
+  git switch --detach FETCH_HEAD
   python3 -m packager.index --repository "$repo"
   git add index.json
   if git diff --cached --quiet; then
@@ -17,6 +16,7 @@ for attempt in 1 2 3 4 5; do
   if git push origin HEAD:main; then
     exit 0
   fi
+  sleep "$attempt"
 done
 echo 'Could not push index.json after five fast-forward retries' >&2
 exit 1
