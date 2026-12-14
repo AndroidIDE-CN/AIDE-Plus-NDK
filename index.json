@@ -26,6 +26,29 @@
       }
     },
     {
+      "id": "ndk-r30",
+      "kind": "ndk",
+      "version": "30.0.16248370",
+      "label": "NDK r30",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r30/ndk-r30-aarch64-linux-android.tar.xz",
+      "sha256": "dcf4cac7c88b514bd0f1731d7f8f3655801daa8fc7675c52694e34e4b268c72a",
+      "size": 296537948,
+      "archiveRoot": "android-ndk-r30",
+      "minApi": 28,
+      "expandedSize": 1608470220,
+      "prerelease": false,
+      "source": "Google Android NDK r30; official x86_64 archive SHA-1 verified",
+      "upstream": {
+        "sha1": "5107f898313790e449e87eee2183d9a20602dee9",
+        "size": 738633529,
+        "url": "https://dl.google.com/android/repository/android-ndk-r30-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-14",
+        "packager": "e0b2a16947e76292b1be4c426aff3742a55ab02b"
+      }
+    },
+    {
       "id": "ndk-r29",
       "kind": "ndk",
       "version": "29.0.14206865",
