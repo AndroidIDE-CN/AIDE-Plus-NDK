@@ -59,6 +59,8 @@ for name in make yasm; do
       make -j4 make MAKE_CFLAGS= MAKE_MAINTAINER_MODE=
       "$STRIP" -o "$out/bin/make" make
     else
+      # tasm.c includes license.c without a Makefile dependency on it.
+      make license.c CC_FOR_BUILD=cc
       make -j4 yasm vsyasm ytasm CC_FOR_BUILD=cc
       for tool in yasm vsyasm ytasm; do "$STRIP" -o "$out/bin/$tool" "$tool"; done
     fi
