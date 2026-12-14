@@ -8,7 +8,11 @@ src=$work/llvm-project
 native=$work/native
 cross=$work/cross
 result=$work/llvm
-projects='clang;lld;clang-tools-extra;bolt;lldb'
+projects='clang;lld;clang-tools-extra;lldb'
+if [[ -f $work/lock.json ]]; then
+  major=$(jq -r '.version | split(".")[0]' "$work/lock.json")
+  if ((major >= 14)) && [[ $TAG != r24 ]]; then projects+=';bolt'; fi
+fi
 common=(-G Ninja -S "$src/llvm" -DCMAKE_BUILD_TYPE=Release
   -DLLVM_ENABLE_PROJECTS="$projects" -DLLVM_TARGETS_TO_BUILD='AArch64;ARM;X86;RISCV'
   -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF
@@ -45,10 +49,14 @@ case $1 in
       -DLLVM_ENABLE_PIC=ON -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF
     ;;
   build)
-    targets=(clang clangd clang-check clang-format clang-scan-deps clang-tidy lld lldb lldb-argdumper
-      llvm-ar llvm-as llvm-bolt llvm-cfi-verify llvm-config llvm-cov llvm-cxxfilt llvm-dis llvm-dwarfdump
-      llvm-dwp llvm-ifs llvm-link llvm-ml llvm-modextract llvm-nm llvm-objcopy llvm-objdump llvm-profdata
-      llvm-rc llvm-readobj llvm-size llvm-strings llvm-symbolizer merge-fdata dsymutil sancov sanstats)
+    targets=(clang clangd clang-check clang-format clang-tidy lld lldb lldb-argdumper
+      llvm-ar llvm-as llvm-cfi-verify llvm-config llvm-cov llvm-cxxfilt llvm-dis llvm-dwarfdump
+      llvm-dwp llvm-link llvm-modextract llvm-nm llvm-objcopy llvm-objdump llvm-profdata
+      llvm-rc llvm-readobj llvm-size llvm-strings llvm-symbolizer dsymutil sancov sanstats)
+    if [[ $projects == *bolt* ]]; then targets+=(llvm-bolt merge-fdata); fi
+    if ((major >= 17)); then targets+=(llvm-ifs llvm-ml); fi
+    if ((major >= 18)); then targets+=(clang-scan-deps); fi
+    if ((major >= 23)); then targets+=(clang-apply-replacements lldb-dap llvm-profgen); fi
     # End cleanly before the runner deadline. Only a time limit may be resumed.
     status=0
     timeout --signal=INT --kill-after=90 245m ninja -j4 -C "$cross" "${targets[@]}" || status=$?
