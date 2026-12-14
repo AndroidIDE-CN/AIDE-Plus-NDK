@@ -46,6 +46,31 @@ case $1 in
         sed -i 's/std::basic_string<uint8_t> zeros/std::string zeros/' "$zeros"
         sed -i 's/AppendHexValue(response, zeros.data(), zeros.size(), false);/AppendHexValue(response, reinterpret_cast<const uint8_t *>(zeros.data()), zeros.size(), false);/' "$zeros"
       fi
+      # Bionic intentionally leaves FILE (__sFILE) opaque.  The reproducer
+      # serializer's generic pointer overload otherwise instantiates a
+      # sizeof(FILE) expression even though only the pointer identity is
+      # needed for LLDB's recording path.
+      repro="$src/lldb/include/lldb/Utility/ReproducerInstrumentation.h"
+      if [[ -f $repro ]] && ! grep -qF 'void Serialize(FILE *t)' "$repro"; then
+        python3 - "$repro" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+text = text.replace('#include <type_traits>', '#include <cstdio>\n#include <type_traits>', 1)
+marker = 'private:\n  /// Serialize pointers.'
+insert = '''private:
+  void Serialize(FILE *t) {
+    unsigned idx = m_tracker.GetIndexForObject(t);
+    Serialize(idx);
+  }
+
+  /// Serialize pointers.'''
+if marker not in text:
+    raise SystemExit('missing Serializer private marker')
+path.write_text(text.replace(marker, insert, 1))
+PY
+      fi
     fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF

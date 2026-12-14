@@ -93,6 +93,8 @@ class PackageTests(unittest.TestCase):
         self.assertIn("perl -0pi -e", script)
         self.assertIn("std::basic_string<uint8_t> zeros", script)
         self.assertIn("reinterpret_cast<const uint8_t *>(zeros.data())", script)
+        self.assertIn("void Serialize(FILE *t)", script)
+        self.assertIn("missing Serializer private marker", script)
         self.assertIn('auto... mode', script)
 
     @unittest.skipIf(os.name == 'nt', 'Windows symlink privilege is not guaranteed')
