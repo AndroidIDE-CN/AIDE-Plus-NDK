@@ -24,6 +24,29 @@
         "date": "2026-12-14",
         "packager": "a7a2f3baca8e5426b727f74022c594a18aa9cee1"
       }
+    },
+    {
+      "id": "ndk-r28c",
+      "kind": "ndk",
+      "version": "28.2.13676358",
+      "label": "NDK r28c",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r28c/ndk-r28c-aarch64-linux-android.tar.xz",
+      "sha256": "648b41f43693a7cc8f59b021946d5bc3ba295aabc745d4ed5ec690e0ff64a0e0",
+      "size": 288604816,
+      "archiveRoot": "android-ndk-r28c",
+      "minApi": 28,
+      "expandedSize": 1542043874,
+      "prerelease": false,
+      "source": "Google Android NDK r28c; official x86_64 archive SHA-1 verified",
+      "upstream": {
+        "sha1": "a7b54a5de87fecd125a17d54f73c446199e72a64",
+        "size": 722261334,
+        "url": "https://dl.google.com/android/repository/android-ndk-r28c-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-14",
+        "packager": "56afec16f9202cc7f917e431d482b21906696ad1"
+      }
     }
   ]
 }
