@@ -46,7 +46,8 @@ for name in make yasm; do
       --disable-nls --disable-dependency-tracking --disable-maintainer-mode --without-guile --disable-rpath --prefix=/system
     if [[ $name == make ]]; then
       make -j4 -C lib
-      make -j4 make
+      # maintMakefile adds GCC-only diagnostics even with maintainer mode off.
+      make -j4 make MAKE_CFLAGS= MAKE_MAINTAINER_MODE=
       "$STRIP" -o "$out/bin/make" make
     else
       make -j4 yasm vsyasm ytasm CC_FOR_BUILD=cc
