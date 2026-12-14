@@ -39,7 +39,7 @@ for name in make yasm; do
     cd "$src/$name"
     # Configure with the target compiler. Yasm builds its own host-side generators.
     CC_FOR_BUILD=cc BUILD_CC=cc bash configure --host=aarch64-linux-android --build=x86_64-linux-gnu \
-      --disable-nls --disable-dependency-tracking --without-guile --disable-rpath --prefix=/system
+      --disable-nls --disable-dependency-tracking --disable-maintainer-mode --without-guile --disable-rpath --prefix=/system
     if [[ $name == make ]]; then
       make -j4 -C lib
       make -j4 make

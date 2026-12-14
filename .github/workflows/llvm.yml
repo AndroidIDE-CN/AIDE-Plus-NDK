@@ -35,6 +35,13 @@ jobs:
           if [[ -f stage.tar.zst ]]; then
             tar --zstd -xf stage.tar.zst -C .work
             unlink stage.tar.zst
+            # CMake's generated Ninja graph tracks this path even with
+            # LLVM_APPEND_VC_REV=OFF. The checkpoint intentionally omits
+            # shallow Git metadata, so restore the empty dependency marker.
+            if [[ -d .work/llvm-project ]]; then
+              mkdir -p .work/llvm-project/.git/logs
+              touch .work/llvm-project/.git/logs/HEAD
+            fi
           else
             bash scripts/llvm.sh configure
           fi
