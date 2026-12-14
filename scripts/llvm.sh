@@ -41,7 +41,8 @@ case $1 in
       -DCLANG_DEFAULT_LINKER=lld -DCLANG_DEFAULT_CXX_STDLIB=libc++ -DCLANG_DEFAULT_RTLIB=compiler-rt \
       -DCMAKE_C_FLAGS_RELEASE="$flags" -DCMAKE_CXX_FLAGS_RELEASE="$flags" \
       -DCMAKE_EXE_LINKER_FLAGS='-Wl,-z,max-page-size=16384 -Wl,--gc-sections -pie' \
-      -DCMAKE_SKIP_RPATH=ON -DLLVM_ENABLE_PIC=ON -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF
+      -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN/../lib' \
+      -DLLVM_ENABLE_PIC=ON -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF
     ;;
   build)
     targets=(clang clangd clang-check clang-format clang-scan-deps clang-tidy lld lldb lldb-argdumper
@@ -56,9 +57,22 @@ case $1 in
       exit 0
     fi
     if ((status != 0)); then exit "$status"; fi
-    mkdir -p "$result/bin"
+    mkdir -p "$result/bin" "$result/lib"
+    # The LLDB driver links the API DSO even in a static-LLVM build.
+    "$bin/llvm-strip" --strip-unneeded "$cross/lib/liblldb.so" -o "$result/lib/liblldb.so"
+    soname=$(patchelf --print-soname "$result/lib/liblldb.so")
+    if [[ $soname != liblldb.so ]]; then
+      [[ $soname =~ ^liblldb\.so\.[0-9.]+$ ]]
+      ln -s liblldb.so "$result/lib/$soname"
+    fi
     for name in "${targets[@]}"; do
       "$bin/llvm-strip" --strip-unneeded "$cross/bin/$name" -o "$result/bin/$name"
+      if patchelf --print-needed "$result/bin/$name" | grep -Fx "$soname"; then
+        if [[ $(patchelf --print-rpath "$result/bin/$name") != '$ORIGIN/../lib' ]]; then
+          patchelf --page-size 16384 --set-rpath '$ORIGIN/../lib' "$result/bin/$name"
+        fi
+        readelf -Wd "$result/bin/$name" | grep -F '(RUNPATH)' | grep -F '[$ORIGIN/../lib]'
+      fi
       chmod 755 "$result/bin/$name"
     done
     cp "$work/lock.json" "$result/"

@@ -17,7 +17,8 @@ class Sources(unittest.TestCase):
         self.assertEqual(items['r26b']['revision'], '26.1.10909125')
         self.assertTrue(items.keys() <= set(locks['known']))
         self.assertEqual(items['r29']['x86_64']['sha1'], '87e2bb7e9be5d6a1c6cdf5ec40dd4e0c6d07c30b')
-        self.assertEqual(host_arch(items['r31-beta1']), 'arm64')
+        self.assertEqual(host_arch(items['r31-beta1']), 'x86_64')
+        self.assertEqual(host_arch({'arm64': {'sha1': '1'*40}}), 'arm64')
         self.assertEqual(host_arch(items['r29']), 'x86_64')
 
     def test_preview(self):

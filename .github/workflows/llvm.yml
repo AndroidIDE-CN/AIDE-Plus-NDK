@@ -32,6 +32,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ inputs.tag }}-${{ inputs.previous }}
+      - if: inputs.stage != 'configure' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          if ! command -v patchelf; then
+            sudo apt-get update -qq
+            sudo apt-get install -y patchelf
+          fi
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
           if [[ -f stage.tar.zst ]]; then
@@ -51,7 +57,10 @@ jobs:
             bash scripts/llvm.sh build "$STAGE"
           fi
       - run: |
-          if [[ $STAGE == final ]]; then cmp .work/llvm/lock.json .work/lock.json; fi
+          if [[ $STAGE == final ]]; then
+            cmp .work/llvm/lock.json .work/lock.json
+            test -s .work/llvm/lib/liblldb.so
+          fi
           bash scripts/llvm.sh checkpoint
       - if: inputs.stage == 'final' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25

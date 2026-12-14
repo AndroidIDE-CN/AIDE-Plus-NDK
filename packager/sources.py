@@ -25,6 +25,9 @@ def checked(tag):
 
 
 def host_arch(item):
+    # The official r31 beta uses musl, not the Android system linker.
+    if item.get('arm64', {}).get('sha1') == 'be1d2d5505fcee614bb81e43b77abf06b8751be3':
+        return 'x86_64'
     return 'arm64' if item.get('arm64') else 'x86_64'
 
 
@@ -67,8 +70,9 @@ def prepare(tag):
         manifests = [n for n in z.namelist() if re.fullmatch(re.escape(prefix) + r'(?:aosp_)?manifest_\d+.xml', n)]
         if not manifests:
             raise ValueError('Missing pinned LLVM manifest: ' + tag)
+        manifest = next((n for n in manifests if '/manifest_' in n), manifests[0])
         lock = resolve(z.read(prefix + 'AndroidVersion.txt').decode(), z.read(prefix + 'clang_source_info.md').decode(),
-                       z.read(sorted(manifests)[0]))
+                       z.read(manifest))
     lock['host_arch'] = arch
     lock['official_arm64'] = arch == 'arm64'
     (WORK / 'lock.json').write_text(json.dumps(lock, indent=2) + '\n')
@@ -118,6 +122,10 @@ def llvm():
     tree = WORK / 'llvm-project'
     scripts = WORK / 'llvm_android'
     checkout('toolchain/llvm_android', lock['android'], scripts)
+    version_file = (scripts / 'android_version.py').read_text()
+    for key, value in (('_git_sha', lock['base']), ('_svn_revision', lock['revision'])):
+        if not re.search(rf'''(?m)^{key}\s*=\s*['"]{re.escape(value)}['"]''', version_file):
+            raise ValueError(f'NDK metadata and llvm_android disagree on {key}')
     patches = scripts / 'patches'
     names = ordered(lock, json.loads((patches / 'PATCHES.json').read_bytes()))
     checkout('toolchain/llvm-project', lock['project'], tree)
