@@ -36,7 +36,7 @@ case $1 in
       # LLDB Host source file; older revisions also use it from PipePosix and
       # ProcessLauncherPosixFork, not only the three common call sites.
       while IFS= read -r file; do
-        sed -i 's/RetryAfterSignal(-1, ::open, /RetryAfterSignal(-1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
+        perl -0pi -e 's/RetryAfterSignal\(-1, ::open,\s*/RetryAfterSignal(-1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
       done < <(grep -rl --include='*.cpp' 'RetryAfterSignal(-1, ::open,' "$src/lldb/source/Host")
     fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \

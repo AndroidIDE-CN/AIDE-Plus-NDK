@@ -90,6 +90,7 @@ class PackageTests(unittest.TestCase):
     def test_legacy_lldb_open_patch_covers_all_host_sources(self):
         script = (Path(__file__).parents[1] / 'scripts' / 'llvm.sh').read_text()
         self.assertIn("grep -rl --include='*.cpp' 'RetryAfterSignal(-1, ::open,'", script)
+        self.assertIn("perl -0pi -e", script)
         self.assertIn('auto... mode', script)
 
     @unittest.skipIf(os.name == 'nt', 'Windows symlink privilege is not guaranteed')
