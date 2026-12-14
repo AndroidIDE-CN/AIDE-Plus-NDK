@@ -72,6 +72,29 @@
       }
     },
     {
+      "id": "ndk-r29-beta1",
+      "kind": "ndk",
+      "version": "29.0.13113456-beta1",
+      "label": "NDK r29-beta1",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r29-beta1/ndk-r29-beta1-aarch64-linux-android.tar.xz",
+      "sha256": "6ae2ad8f848b275710c73ff14d4b2714bfa94e4343742a1e4ba10fef8c2251e6",
+      "size": 323417768,
+      "archiveRoot": "android-ndk-r29-beta1",
+      "minApi": 28,
+      "expandedSize": 1700456165,
+      "prerelease": true,
+      "source": "Google Android NDK r29-beta1; official x86_64 archive SHA-1 verified",
+      "upstream": {
+        "sha1": "ec2d8801e42009edf66be853c1bab9ba216378f9",
+        "size": 773995428,
+        "url": "https://dl.google.com/android/repository/android-ndk-r29-beta1-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-14",
+        "packager": "cb3c4a790be639addb944289de792acde40a6366"
+      }
+    },
+    {
       "id": "ndk-r28c",
       "kind": "ndk",
       "version": "28.2.13676358",
