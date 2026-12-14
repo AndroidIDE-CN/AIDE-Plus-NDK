@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=946684800
+work=$PWD/.work
+ndk=$work/bootstrap/android-ndk-r29
+tc=$ndk/toolchains/llvm/prebuilt/linux-x86_64
+out=$work/hosts
+src=$work/src
+tag=$1
+python3 -m packager.sources prepare "$tag"
+python3 -m packager.sources hosts "$tag"
+mkdir -p "$out"/{bin,shaders,licenses,sources}
+cp "$work/host-revisions.json" "$out/"
+unzip -q "$work/android-ndk-$tag-linux"*.zip -d "$work/original"
+base=$work/original/android-ndk-$tag
+tools=$base/prebuilt/linux-x86_64/bin
+orig=$base/toolchains/llvm/prebuilt/linux-x86_64
+versions=$out/versions
+mkdir -p "$versions"
+for name in make yasm; do
+  if [[ -x $tools/$name ]]; then "$tools/$name" --version | sed -n '1p' > "$versions/$name"; fi
+done
+if [[ -x $base/shader-tools/linux-x86_64/glslc ]]; then
+  "$base/shader-tools/linux-x86_64/glslc" --version > "$versions/glslc"
+fi
+cat "$versions"/*
+export CC=$tc/bin/aarch64-linux-android28-clang CXX=$tc/bin/aarch64-linux-android28-clang++
+export AR=$tc/bin/llvm-ar RANLIB=$tc/bin/llvm-ranlib STRIP=$tc/bin/llvm-strip
+export CFLAGS="-O2 -fPIE -ffile-prefix-map=$PWD=/aide -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"
+export LDFLAGS='-pie -Wl,-z,max-page-size=16384'
+for name in make yasm; do
+  [[ -d $src/$name ]] || continue
+  git -C "$src/$name" archive --prefix="$name/" HEAD | gzip -n > "$out/sources/$name.tar.gz"
+  mkdir -p "$out/licenses/$name"
+  for file in COPYING Artistic.txt BSD.txt GNU_GPL-2.0 GNU_LGPL-2.0 NOTICE; do
+    if [[ -f $src/$name/$file ]]; then cp "$src/$name/$file" "$out/licenses/$name/"; fi
+  done
+  (
+    cd "$src/$name"
+    # Configure with the target compiler. Yasm builds its own host-side generators.
+    CC_FOR_BUILD=cc BUILD_CC=cc bash configure --host=aarch64-linux-android --build=x86_64-linux-gnu \
+      --disable-nls --disable-dependency-tracking --without-guile --disable-rpath --prefix=/system
+    if [[ $name == make ]]; then
+      make -j4 -C lib
+      make -j4 make
+      "$STRIP" -o "$out/bin/make" make
+    else
+      make -j4 yasm vsyasm ytasm CC_FOR_BUILD=cc
+      for tool in yasm vsyasm ytasm; do "$STRIP" -o "$out/bin/$tool" "$tool"; done
+    fi
+  )
+done
+unset CC CXX AR RANLIB CFLAGS LDFLAGS
+if [[ -d $src/shaderc ]]; then
+  cmake -G Ninja -S "$src/shaderc" -B "$work/shader-build" \
+    -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a \
+    -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release \
+    -DSHADERC_THIRD_PARTY_ROOT_DIR="$src" -DSPIRV-Headers_SOURCE_DIR="$src/spirv-headers" \
+    -DSHADERC_SKIP_TESTS=ON -DSHADERC_SKIP_EXAMPLES=ON -DSHADERC_SKIP_COPYRIGHT_CHECK=ON \
+    -DSPIRV_SKIP_TESTS=ON -DSHADERC_ENABLE_WGSL_OUTPUT=OFF -DENABLE_GLSLANG_BINARIES=OFF \
+    -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$PWD=/aide" -DCMAKE_EXE_LINKER_FLAGS='-pie -Wl,-z,max-page-size=16384'
+  ninja -C "$work/shader-build" -j4 glslc_exe spirv-as spirv-dis spirv-val spirv-opt spirv-cfg spirv-link spirv-reduce
+  for exe in glslc spirv-{as,dis,val,opt,cfg,link,reduce}; do
+    file=$(find "$work/shader-build" -type f -name "$exe" -print -quit)
+    "$STRIP" --strip-unneeded "$file" -o "$out/shaders/$exe"
+  done
+  for dir in shaderc spirv-headers spirv-tools glslang; do
+    mkdir -p "$out/licenses/$dir"
+    cp "$src/$dir"/LICENSE* "$out/licenses/$dir/"
+  done
+fi
+chmod 755 "$out"/bin/*
+if [[ -f $out/shaders/glslc ]]; then chmod 755 "$out"/shaders/*; fi
+cp scripts/hosts.sh "$out/sources/"
+tar -C "$work" -czf hosts.tar.gz hosts
