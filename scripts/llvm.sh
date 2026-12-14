@@ -38,6 +38,14 @@ case $1 in
       while IFS= read -r file; do
         perl -0pi -e 's/RetryAfterSignal\(-1, ::open,\s*/RetryAfterSignal(-1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
       done < <(grep -rl --include='*.cpp' 'RetryAfterSignal(-1, ::open,' "$src/lldb/source/Host")
+      # libc++ deliberately does not provide char_traits<unsigned char>.
+      # LLVM 17's GDB remote server used basic_string<uint8_t> for zeroed
+      # register data, so use a byte-compatible std::string explicitly.
+      zeros="$src/lldb/source/Plugins/Process/gdb-remote/GDBRemoteCommunicationServerLLGS.cpp"
+      if [[ -f $zeros ]] && grep -q 'std::basic_string<uint8_t> zeros' "$zeros"; then
+        sed -i 's/std::basic_string<uint8_t> zeros/std::string zeros/' "$zeros"
+        sed -i 's/AppendHexValue(response, zeros.data(), zeros.size(), false);/AppendHexValue(response, reinterpret_cast<const uint8_t *>(zeros.data()), zeros.size(), false);/' "$zeros"
+      fi
     fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF

@@ -91,6 +91,8 @@ class PackageTests(unittest.TestCase):
         script = (Path(__file__).parents[1] / 'scripts' / 'llvm.sh').read_text()
         self.assertIn("grep -rl --include='*.cpp' 'RetryAfterSignal(-1, ::open,'", script)
         self.assertIn("perl -0pi -e", script)
+        self.assertIn("std::basic_string<uint8_t> zeros", script)
+        self.assertIn("reinterpret_cast<const uint8_t *>(zeros.data())", script)
         self.assertIn('auto... mode', script)
 
     @unittest.skipIf(os.name == 'nt', 'Windows symlink privilege is not guaranteed')
