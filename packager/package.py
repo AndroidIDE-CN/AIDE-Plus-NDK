@@ -187,8 +187,9 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
             raise ValueError('missing custom LLVM binaries')
         lock = json.loads((Path(llvm) / 'lock.json').read_bytes())
         manifest = next(toolchain.glob('manifest_*.xml'))
+        info = toolchain / 'clang_source_info.md'
         expected = resolve((toolchain / 'AndroidVersion.txt').read_text(),
-                           (toolchain / 'clang_source_info.md').read_text(), manifest.read_bytes())
+                           info.read_text() if info.exists() else '', manifest.read_bytes())
         if any(lock.get(k) != v for k, v in expected.items()):
             raise ValueError('LLVM build does not match the verified NDK manifest')
         major = lock['version'].split('.', 1)[0]

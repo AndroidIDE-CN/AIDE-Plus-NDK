@@ -1,5 +1,6 @@
 """Resolve AOSP revisions from a verified Linux NDK, never from branch heads."""
 import hashlib
+import base64
 import json
 import os
 from pathlib import Path
@@ -33,14 +34,25 @@ def host_arch(item):
     return 'arm64' if item.get('arm64') else 'x86_64'
 
 
-def resolve(version, info, manifest):
+def resolve(version, info, manifest, legacy_metadata=None):
     projects = {p.get('name'): p.get('revision') for p in ET.fromstring(manifest).findall('project')}
+    if 'toolchain/llvm-project' not in projects:
+        raise ValueError('Pre-monorepo LLVM manifest requires the split AOSP build')
     project, android = (projects['toolchain/' + k] for k in ('llvm-project', 'llvm_android'))
     if not all(re.fullmatch(HEX, rev) for rev in (project, android)):
         raise ValueError('Unpinned manifest')
     base = re.search(r'Base revision: \[(' + HEX + r')\]', info)
     rev = re.search(r'based on (r\d+[a-z]?\d*)\b', version)
-    if not base or not rev or not re.fullmatch(r'\d+\.\d+\.\d+', version.splitlines()[0]):
+    if not rev or not re.fullmatch(r'\d+\.\d+\.\d+', version.splitlines()[0]):
+        raise ValueError('Missing Clang version')
+    if not info and version.split('.')[0] in ('11', '12'):
+        if legacy_metadata is None:
+            url = f'{AOSP}toolchain/llvm_android/+/{android}/patches/PATCHES.json?format=TEXT'
+            with urllib.request.urlopen(url, timeout=90) as stream:
+                legacy_metadata = json.loads(base64.b64decode(stream.read()))
+        return dict(project=project, android=android, revision=rev[1], version=version.splitlines()[0],
+                    patches=sorted(active_patches(rev[1], legacy_metadata)))
+    if not base:
         raise ValueError('Missing Clang version or base revision')
     links = re.findall(re.escape(AOSP) + r'toolchain/llvm_android/\+/(' + HEX + r')/patches/([^)]+)', info)
     if (not links or len(links) != info.count('/patches/') or
@@ -50,14 +62,26 @@ def resolve(version, info, manifest):
                 version=version.splitlines()[0], patches=sorted(p for _, p in links))
 
 
-def ordered(lock, metadata):
-    svn = int(re.match(r'r(\d+)', lock['revision'])[1])
+def active_patches(revision, metadata):
+    svn = int(re.match(r'r(\d+)', revision)[1])
     result = []
     for entry in metadata:
-        span = entry['version_range']
-        if (span.get('from') or 0) <= svn < (span.get('until') or float('inf')) and 'android' in entry['platforms']:
-            result.append(entry['rel_patch_path'])
-    if sorted(result) != lock['patches'] or len(set(result)) != len(result):
+        span = entry.get('version_range') or {'from': entry['start_version'], 'until': entry['end_version']}
+        if (span.get('from') or 0) <= svn < (span.get('until') or float('inf')) and 'android' in entry.get('platforms', ['android']):
+            path = entry['rel_patch_path']
+            if not re.fullmatch(r'(?:cherry/)?[\w.+-]+\.patch', path):
+                raise ValueError('Invalid patch path')
+            result.append(path)
+    if not result or len(set(result)) != len(result):
+        raise ValueError('Empty or duplicate Android patch list')
+    return result
+
+
+def ordered(lock, metadata):
+    result = active_patches(lock['revision'], metadata)
+    # Some old Markdown links omitted cherry/ for patches with non-hash names.
+    expected = [p if p in result else 'cherry/' + p for p in lock['patches']]
+    if sorted(result) != sorted(expected):
         raise ValueError('PATCHES.json differs from clang_source_info.md')
     return result
 
@@ -73,7 +97,8 @@ def prepare(tag):
         if not manifests:
             raise ValueError('Missing pinned LLVM manifest: ' + tag)
         manifest = next((n for n in manifests if '/manifest_' in n), manifests[0])
-        lock = resolve(z.read(prefix + 'AndroidVersion.txt').decode(), z.read(prefix + 'clang_source_info.md').decode(),
+        info = prefix + 'clang_source_info.md'
+        lock = resolve(z.read(prefix + 'AndroidVersion.txt').decode(), z.read(info).decode() if info in z.namelist() else '',
                        z.read(manifest))
     lock['host_arch'] = arch
     lock['official_arm64'] = arch == 'arm64'
@@ -128,7 +153,12 @@ def llvm():
     if not version_path.is_file():
         version_path = scripts / 'android_version.py'
     version_file = version_path.read_text()
-    for key, value in (('_git_sha', lock['base']), ('_svn_revision', lock['revision'])):
+    checks = [('_svn_revision', lock['revision'])]
+    if int(lock['version'].split('.')[0]) >= 17:
+        checks.append(('_git_sha', lock['base']))
+    else:
+        checks.append(('_patch_level', lock['version'].split('.')[2]))
+    for key, value in checks:
         if not re.search(rf'''(?m)^{key}\s*=\s*['"]{re.escape(value)}['"]''', version_file):
             raise ValueError(f'NDK metadata and llvm_android disagree on {key}')
     patches = scripts / 'patches'

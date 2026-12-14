@@ -65,3 +65,12 @@ class Sources(unittest.TestCase):
             ordered(lock, meta[:1])
         with self.assertRaises(ValueError):
             resolve(version, info.replace(b, a), xml)
+
+    def test_legacy_patches(self):
+        lock = dict(revision='r416183c2', patches=['revert.patch'])
+        meta = [dict(start_version=416183, end_version=None, rel_patch_path='cherry/revert.patch')]
+        self.assertEqual(ordered(lock, meta), ['cherry/revert.patch'])
+        with self.assertRaises(ValueError):
+            ordered(lock, meta + meta)
+        with self.assertRaises(ValueError):
+            ordered(lock, [dict(meta[0], rel_patch_path='../revert.patch')])
