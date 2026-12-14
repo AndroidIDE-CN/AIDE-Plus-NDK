@@ -31,6 +31,11 @@ case $1 in
       # Old LLVM relied on a transitive include removed from current libstdc++.
       sed -i '1i#include <cstdint>' "$src/llvm/include/llvm/Support/Signals.h"
     fi
+    if ((major <= 17)); then
+      # Bionic overloads open. Give RetryAfterSignal an unambiguous callable.
+      sed -i 's/RetryAfterSignal(-1, ::open, /RetryAfterSignal(-1, [](const char *path, int flags) { return ::open(path, flags); }, /' \
+        "$src/lldb/source/Host/common/PseudoTerminal.cpp"
+    fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF
     generators=(llvm-tblgen clang-tblgen lldb-tblgen llvm-config)
