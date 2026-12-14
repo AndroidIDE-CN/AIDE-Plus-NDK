@@ -8,9 +8,7 @@ out=$work/hosts
 src=$work/src
 tag=$1
 python3 -m packager.sources prepare "$tag"
-python3 -m packager.sources hosts "$tag"
 mkdir -p "$out"/{bin,shaders,licenses,sources}
-cp "$work/host-revisions.json" "$out/"
 unzip -q "$work/android-ndk-$tag-linux"*.zip -d "$work/original"
 base=$work/original/android-ndk-$tag
 tools=$base/prebuilt/linux-x86_64/bin
@@ -24,13 +22,19 @@ if [[ -x $base/shader-tools/linux-x86_64/glslc ]]; then
   "$base/shader-tools/linux-x86_64/glslc" --version > "$versions/glslc"
 fi
 cat "$versions"/*
+python3 -m packager.sources hosts "$tag"
+cp "$work/host-revisions.json" "$out/"
 export CC=$tc/bin/aarch64-linux-android28-clang CXX=$tc/bin/aarch64-linux-android28-clang++
 export AR=$tc/bin/llvm-ar RANLIB=$tc/bin/llvm-ranlib STRIP=$tc/bin/llvm-strip
 export CFLAGS="-O2 -fPIE -ffile-prefix-map=$PWD=/aide -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"
 export LDFLAGS='-pie -Wl,-z,max-page-size=16384'
 for name in make yasm; do
   [[ -d $src/$name ]] || continue
-  git -C "$src/$name" archive --prefix="$name/" HEAD | gzip -n > "$out/sources/$name.tar.gz"
+  if [[ $name == make && -f $work/make-4.3.tar.gz ]]; then
+    cp "$work/make-4.3.tar.gz" "$out/sources/"
+  else
+    git -C "$src/$name" archive --prefix="$name/" HEAD | gzip -n > "$out/sources/$name.tar.gz"
+  fi
   mkdir -p "$out/licenses/$name"
   for file in COPYING Artistic.txt BSD.txt GNU_GPL-2.0 GNU_LGPL-2.0 NOTICE; do
     if [[ -f $src/$name/$file ]]; then cp "$src/$name/$file" "$out/licenses/$name/"; fi

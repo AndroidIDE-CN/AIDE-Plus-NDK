@@ -42,17 +42,25 @@ printf '#include <stdio.h>\\nint main(void) {{ puts("clang-link-run-ok"); }}\\n'
 grep -F ld.lld link.log
 /tmp/hello
 for tool in "$PREBUILT/make" "$PREBUILT/yasm" "$SHADERS/glslc"; do
+  ref="$NDK/sources/aide-plus-host-tools/versions/${{tool##*/}}"
+  if [ "$tool" != "$PREBUILT/make" ] && ! test -e "$tool" && ! test -f "$ref"; then continue; fi
   "$tool" --version > version.txt
   cat version.txt
-  ref="$NDK/sources/aide-plus-host-tools/versions/${{tool##*/}}"
   if test -f "$ref"; then
-    set -- $(head -1 "$ref")
-    grep -F "$1 $2" version.txt
+    case "$tool" in
+      */glslc) for component in shaderc spirv-tools; do
+        set -- $(grep "^$component " "$ref")
+        grep -F "$1 $2 " version.txt
+      done ;;
+      *) test "$(head -1 "$ref")" = "$(head -1 version.txt)" ;;
+    esac
   fi
 done
+if test -x "$SHADERS/glslc"; then
 printf '#version 450\\nvoid main() {{ gl_Position = vec4(0.0); }}\\n' > /tmp/smoke.vert
 "$SHADERS/glslc" -fshader-stage=vert /tmp/smoke.vert -o /tmp/smoke.spv
 test -s /tmp/smoke.spv
+fi
 mkdir -p /tmp/ndk-smoke/jni
 cat > /tmp/ndk-smoke/jni/hello.c <<'EOF'
 #include <jni.h>

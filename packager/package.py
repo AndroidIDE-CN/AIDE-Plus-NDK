@@ -133,7 +133,7 @@ def trim_shader_dependencies(folder, stubs):
                 subprocess.run(['patchelf', '--page-size', '16384', '--remove-needed', name, path], check=True)
 
 
-def audit_hosts(root):
+def audit_hosts(root, yasm=True, glslc=True):
     tc = root / 'toolchains/llvm/prebuilt/linux-aarch64'
     stubs = tc / 'sysroot/usr/lib/aarch64-linux-android/28'
     bundled = {p.name: p for p in (tc / 'lib').glob('liblldb.so*') if p.is_file()}
@@ -149,8 +149,12 @@ def audit_hosts(root):
                 raise ValueError(f'Invalid host alias: {path}')
         elif path.is_file() and audit_file(path, stubs=stubs, bundled=bundled):
             audited.add(path.resolve())
-    for tool in (tc / 'bin/clang', tc / 'bin/ld.lld', tc / 'bin/lldb', root / 'prebuilt/linux-aarch64/bin/make',
-                 root / 'prebuilt/linux-aarch64/bin/yasm', root / 'shader-tools/linux-aarch64/glslc'):
+    required = [tc / 'bin/clang', tc / 'bin/ld.lld', tc / 'bin/lldb', root / 'prebuilt/linux-aarch64/bin/make']
+    if yasm:
+        required.append(root / 'prebuilt/linux-aarch64/bin/yasm')
+    if glslc:
+        required.append(root / 'shader-tools/linux-aarch64/glslc')
+    for tool in required:
         if tool.resolve() not in audited or not os.access(tool, os.X_OK):
             raise ValueError(f'Missing host executable: {tool}')
     print(f'ELF: {len(audited)} Android ARM64 host files verified against API 28')
@@ -168,6 +172,9 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
     safe_extract_ndk(upstream, stage, top)
     root = stage / top
     pkg_version = revision((root / 'source.properties').read_text(), item)
+    host = 'linux-arm64' if arch == 'arm64' else 'linux-x86_64'
+    yasm = (root / 'prebuilt' / host / 'bin/yasm').is_file()
+    glslc = (root / 'shader-tools' / host / 'glslc').is_file()
     if arch == 'arm64':
         rename_host_dirs(root, 'linux-arm64', 'linux-aarch64')
     else:
@@ -195,8 +202,9 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         remove_elfs(shader)
         (shader / 'libc++.so').unlink(missing_ok=True)
         (prebuilt.parent / 'lib/libyasm.a').unlink(missing_ok=True)
-        copy_files(host_root / 'shaders', shader)
-        trim_shader_dependencies(shader, toolchain / 'sysroot/usr/lib/aarch64-linux-android/28')
+        if glslc:
+            copy_files(host_root / 'shaders', shader)
+            trim_shader_dependencies(shader, toolchain / 'sysroot/usr/lib/aarch64-linux-android/28')
         if (host_root / 'bin/yasm').exists():
             shutil.copy2(host_root / 'bin/yasm', toolchain / 'bin/yasm')
         versioned_clang = toolchain / 'bin' / f'clang-{major}'
@@ -212,6 +220,8 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         # The original NDK bundles x86_64 helper libraries and a Python runtime.
         # Those cannot be launched on Android and the custom LLDB is built without Python.
         resources = toolchain / 'lib/clang'
+        if not resources.is_dir():
+            resources = toolchain / 'lib64/clang'
         resource_copy = stage / 'clang-resources'
         if resources.exists():
             shutil.move(resources, resource_copy)
@@ -244,12 +254,12 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         (root / 'NOTICE-AIDE-PLUS.txt').write_text(
             'This NDK package is based on the verified Google Linux archive.\n'
             'The AIDE+ Linux host programs were rebuilt for Android aarch64 from the '
-            'AOSP revisions recorded in sources/aide-plus-host-tools/host-revisions.json.\n'
+            'source revisions recorded in sources/aide-plus-host-tools/host-revisions.json.\n'
             'Their source archives and license texts are kept under sources/ and licenses/.\n'
             'linux-x86_64 is a compatibility symlink to linux-aarch64 for NDK scripts.\n')
         rename_host_dirs(root, 'linux-x86_64', 'linux-aarch64')
     android_scripts(root)
-    audit_hosts(root)
+    audit_hosts(root, yasm, glslc)
     asset = f'ndk-{tag}-aarch64-linux-android.tar.xz'
     output = Path(output)
     facts = create(root, output, top)

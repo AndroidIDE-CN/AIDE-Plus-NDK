@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
+import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -137,16 +139,35 @@ def llvm():
         subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', (patches / name).resolve()], cwd=tree, check=True)
 
 
+def make_source(version):
+    if version != 'GNU Make 4.3':
+        raise ValueError('Unpinned GNU make: ' + version)
+    sha = 'e05fdde47c5f7ca45cb697e973894ff4f5d79e13b750ed57d7b66d8defc78e19'
+    url = 'https://ftp.gnu.org/gnu/make/make-4.3.tar.gz'
+    archive = WORK / 'make-4.3.tar.gz'
+    with urllib.request.urlopen(url, timeout=120) as stream:
+        archive.write_bytes(stream.read())
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != sha:
+        raise ValueError('Wrong GNU make SHA-256')
+    with tarfile.open(archive) as tar:
+        tar.extractall(WORK / 'src', filter='data')
+    (WORK / 'src/make-4.3').rename(WORK / 'src/make')
+    return dict(url=url, sha256=sha)
+
+
 def hosts(tag):
     item = checked(tag)
     path = fetch(item, WORK)
-    projects = ['toolchain/make']
+    version = (WORK / 'hosts/versions/make').read_text().strip()
+    projects = ['toolchain/make'] if version == 'GNU Make 4.3.90' else []
     with zipfile.ZipFile(path) as z:
         if any(n.endswith('/bin/yasm') for n in z.namelist()):
             projects.append('toolchain/yasm')
         if any(n.endswith('/glslc') for n in z.namelist()):
             projects.extend('platform/external/shaderc/' + name for name in ('shaderc', 'spirv-headers', 'spirv-tools', 'glslang'))
     revs = {name: checkout(name, 'refs/tags/ndk-' + tag, WORK / 'src' / name.split('/')[-1]) for name in projects}
+    if 'toolchain/make' not in revs:
+        revs['gnu/make'] = make_source(version)
     (WORK / 'host-revisions.json').write_text(json.dumps(revs, indent=2) + '\n')
 
 
