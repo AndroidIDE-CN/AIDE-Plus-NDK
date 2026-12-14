@@ -1,44 +1,84 @@
 name: release
 on:
+  schedule:
+    - cron: '27 3 * * *'
   workflow_dispatch:
     inputs:
-      tag: {description: 'Official NDK release tag', required: true, type: string, default: r29}
+      tag: {description: 'Official NDK tag; empty selects the next batch', required: false, type: string, default: ''}
       reuse_llvm_run_id: {description: 'Successful LLVM run ID when resuming', required: false, type: string, default: ''}
       reuse_hosts_run_id: {description: 'Successful hosts run ID when resuming', required: false, type: string, default: ''}
       force_custom: {description: 'Build ARM64 tools if the official ARM64 package failed smoke', required: false, type: boolean, default: false}
 permissions: {}
 concurrency:
-  group: release-${{ inputs.tag }}
+  group: release-${{ inputs.tag || 'batch' }}
   cancel-in-progress: false
 jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: {contents: read}
+    timeout-minutes: 10
+    outputs:
+      tags: ${{ steps.list.outputs.tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REUSE: ${{ inputs.reuse_llvm_run_id || inputs.reuse_hosts_run_id }}
+        run: |
+          if [[ -z $TAG && -n $REUSE ]]; then exit 2; fi
+          tags=$(python3 -m packager.plan --tag "$TAG")
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "Selected tags: $tags" >> "$GITHUB_STEP_SUMMARY"
   package:
+    needs: plan
+    if: needs.plan.outputs.tags != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        tag: ${{ fromJSON(needs.plan.outputs.tags) }}
     permissions: {actions: read, contents: read}
     uses: ./.github/workflows/package.yml
     with:
-      tag: ${{ inputs.tag }}
-      reuse_llvm_run_id: ${{ inputs.reuse_llvm_run_id }}
-      reuse_hosts_run_id: ${{ inputs.reuse_hosts_run_id }}
-      force_custom: ${{ inputs.force_custom }}
+      tag: ${{ matrix.tag }}
+      reuse_llvm_run_id: ${{ inputs.reuse_llvm_run_id || '' }}
+      reuse_hosts_run_id: ${{ inputs.reuse_hosts_run_id || '' }}
+      force_custom: ${{ inputs.force_custom || false }}
   publish:
-    needs: package
-    if: ${{ !cancelled() && needs.package.result == 'success' && needs.package.outputs.smoke_sha256 != '' && github.ref == 'refs/heads/main' }}
+    needs: [plan, package]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tags != '[]' && github.ref == 'refs/heads/main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.plan.outputs.tags) }}
+    concurrency:
+      group: publish-ndk-${{ matrix.tag }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions: {actions: read, contents: write}
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
+      TAG: ${{ matrix.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: ndk-${{ inputs.tag }}-package
+          name: ndk-${{ matrix.tag }}-smoke
+          path: .work/tested
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ndk-${{ matrix.tag }}-package
           path: .work/package
       - id: metadata
-        env:
-          TESTED: ${{ needs.package.outputs.smoke_sha256 }}
         run: |
+          TESTED=$(cat .work/tested/sha256)
+          [[ $TESTED =~ ^[0-9a-f]{64}$ ]]
           sidecar=".work/package/ndk-$TAG-aarch64-linux-android.tar.xz.json"
           test "$(sha256sum "${sidecar%.json}" | cut -d' ' -f1)" = "$TESTED"
           jq -e --arg tag "$TAG" --arg hash "$TESTED" '.tag == $tag and .sha256 == $hash and .build.packager == env.GITHUB_SHA' "$sidecar"
@@ -64,18 +104,20 @@ jobs:
               --title "$LABEL" --prerelease="$PREVIEW" --notes-file .work/release-notes.md
           else
             pre=()
-            if [[ $PREVIEW == true ]]; then pre+=(--prerelease); fi
+            if [[ $PREVIEW == true ]]; then pre+=(--prerelease); else pre+=(--latest=false); fi
             gh release create "$TAG" "$asset" "$sidecar" --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --title "$LABEL" --notes-file .work/release-notes.md "${pre[@]}"
           fi
   update-index:
-    needs: publish
+    needs: [plan, publish]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {contents: write}
     env:
       GH_TOKEN: ${{ github.token }}
       GITHUB_REPOSITORY: ${{ github.repository }}
+      ATTEMPTED_TAGS: ${{ needs.plan.outputs.tags }}
     concurrency:
       group: update-ndk-index
       cancel-in-progress: false
