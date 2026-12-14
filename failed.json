@@ -1,4 +1,24 @@
 {
+  "r17c": {
+    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements. No unified API 28 stub directory.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/e035f48122d15f10b71ae8ca2ced6794e5385221/"
+  },
+  "r18b": {
+    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements. No unified API 28 stub directory.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/a402000426dffc4914b1180d712b5fda13411abd/"
+  },
+  "r19c": {
+    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b1e587399607f0b524d55bbea0921adff27112aa/"
+  },
+  "r20b": {
+    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/01567e172f7ad7a2cf12bc1f867a13bd5a10f365/"
+  },
+  "r21e": {
+    "reason": "LLVM 9 without PATCHES.json. The build also needs legacy binutils, Python 2 and GDB host replacements.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b82096a791197b9117bdbfeed8d3018f77b0caf2/"
+  },
   "r22b": {
     "reason": "No public release after the build; inspect the failed job before retrying.",
     "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49333043243"
