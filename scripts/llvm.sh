@@ -42,6 +42,7 @@ case $1 in
     version=$(jq -r .version "$work/lock.json")
     flags="-O2 -DNDEBUG -ffile-prefix-map=$PWD=/aide"
     cmake "${common[@]}" -B "$cross" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+      '-DCROSS_TOOLCHAIN_FLAGS_LLVM_NATIVE=-DLLDB_ENABLE_LUA=OFF;-DLLDB_ENABLE_PYTHON=OFF;-DLLDB_ENABLE_SWIG=OFF' \
       -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
       -DLLVM_NATIVE_TOOL_DIR="$native/bin" -DLLVM_HOST_TRIPLE=aarch64-linux-android \
       -DLLVM_DEFAULT_TARGET_TRIPLE=aarch64-linux-android28 -DLLVM_ENABLE_ZLIB=FORCE_ON \
