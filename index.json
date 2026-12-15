@@ -505,6 +505,30 @@
         "date": "2026-12-15",
         "packager": "5240fa7220eb5a36635677b8fef024fe63ef4f9e"
       }
+    },
+    {
+      "id": "ndk-r19c",
+      "kind": "ndk",
+      "version": "19.2.5345600",
+      "label": "NDK r19c",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r19c/ndk-r19c-aarch64-linux-android.tar.xz",
+      "sha256": "09b5b9ce79c82b50b1bf80202a98543535455914181846c8f58a13bd680c886d",
+      "size": 318519188,
+      "archiveRoot": "android-ndk-r19c",
+      "minApi": 28,
+      "expandedSize": 2002407453,
+      "prerelease": false,
+      "source": "Google Android NDK r19c; official x86_64 archive SHA-1 verified",
+      "companions": [],
+      "upstream": {
+        "sha1": "fd94d0be6017c6acbd193eb95e09cf4b6f61b834",
+        "size": 823376982,
+        "url": "https://dl.google.com/android/repository/android-ndk-r19c-linux-x86_64.zip"
+      },
+      "build": {
+        "date": "2026-12-15",
+        "packager": "8000be92dd95b5775d571c6d97dde63d2d48dae3"
+      }
     }
   ]
 }

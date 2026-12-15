@@ -12,12 +12,5 @@
     "reason": "package (r18b) / smoke: subprocess.CalledProcessError: Command '['docker', 'run', '--rm', '--network=none', '--tmpfs', '/tmp:exec,mode=1777', '--entrypoint', '/system/bin/sh', '--volume', '/tmp/ndk-smoke-6vaeegwe/package:/pkg:ro', '--volume', '/home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/cmake-3.22.1:/cmake:ro', 'termux/termux-docker@sha256:79a8f193dbe58ff951313341e5951588183b3a48debc082395939fdf415f2f32', '-ec', ",
     "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49534983504/attempts/1",
     "status": "manual"
-  },
-  "r19c": {
-    "attempts": 6,
-    "lastAttempt": "2026-12-15T12:11:39+00:00",
-    "reason": "package (r19c) / smoke: subprocess.CalledProcessError: Command '['docker', 'run', '--rm', '--network=none', '--tmpfs', '/tmp:exec,mode=1777', '--entrypoint', '/system/bin/sh', '--volume', '/tmp/ndk-smoke-ja7rps1_/package:/pkg:ro', '--volume', '/home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/cmake-3.22.1:/cmake:ro', 'termux/termux-docker@sha256:79a8f193dbe58ff951313341e5951588183b3a48debc082395939fdf415f2f32', '-ec', ",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49534976889/attempts/1",
-    "status": "manual"
   }
 }
