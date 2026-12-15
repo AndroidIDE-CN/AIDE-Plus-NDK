@@ -35,12 +35,6 @@ case $1 in
       sed -i '1i#include <cstdint>' "$src/llvm/include/llvm/Support/Signals.h"
     fi
     if ((major >= 11 && major <= 17)); then
-      # Bionic overloads open. Preserve the optional mode argument in every
-      # LLDB Host source file; older revisions also use it from PipePosix and
-      # ProcessLauncherPosixFork, not only the three common call sites.
-      while IFS= read -r file; do
-        perl -0pi -e 's/RetryAfterSignal\(-1, ::open,\s*/RetryAfterSignal(-1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
-      done < <(grep -rl --include='*.cpp' 'RetryAfterSignal(-1, ::open,' "$src/lldb/source/Host")
       # libc++ deliberately does not provide char_traits<unsigned char>.
       # LLVM 17's GDB remote server used basic_string<uint8_t> for zeroed
       # register data, so use a byte-compatible std::string explicitly.
@@ -79,6 +73,20 @@ PY
         sed -i -e 's/createOrDie({{ClBlacklist}}/createOrDie({std::string(ClBlacklist)}/' \
                -e 's/createOrDie({{ClIgnorelist}}/createOrDie({std::string(ClIgnorelist)}/' "$sancov"
       fi
+    fi
+    if ((major >= 6 && major <= 17)); then
+      # Bionic's open is variadic, so taking its address is ambiguous when
+      # forwarding it through LLVM's generic RetryAfterSignal template. This
+      # also applies to LLVM 6–8, whose Path and Process sources use the same
+      # template despite not building LLDB.
+      while IFS= read -r file; do
+        perl -0pi -e 's/RetryAfterSignal\((-1), (::)?open,\s*/RetryAfterSignal($1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
+      done < <(grep -rl -E --include='*.cpp' --include='*.inc' 'RetryAfterSignal\(-1, (::)?open,' "$src/llvm")
+      # LLDB entered the selected build only in later revisions, and its
+      # Host subtree is absent from the split LLVM 6–8 source trees.
+      while IFS= read -r file; do
+        perl -0pi -e 's/RetryAfterSignal\((-1), ::open,\s*/RetryAfterSignal($1, [](const char *path, int flags, auto... mode) { return ::open(path, flags, mode...); }, /g' "$file"
+      done < <(grep -rl --include='*.cpp' 'RetryAfterSignal(-1, ::open,' "$src/lldb/source/Host" 2>/dev/null || true)
     fi
     if ((major <= 9)); then
       common+=(-DLLVM_TARGETS_TO_BUILD='AArch64;ARM;X86' -DCMAKE_CXX_STANDARD=14

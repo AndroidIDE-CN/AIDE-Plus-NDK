@@ -12,6 +12,22 @@ mkdir -p "$out/licenses/binutils" "$out/binutils"
 git -C "$src" archive --prefix=binutils/ HEAD | gzip -n > "$out/sources/binutils.tar.gz"
 cp "${dirs[0]}"/COPYING* "$out/licenses/binutils/"
 cp scripts/binutils.sh "$out/sources/"
+# GCC 4.9's gold source explicitly spells the directory index template
+# argument to make_pair. Current libc++ rejects that spelling; construct the
+# pair directly while preserving the original types and values.
+python3 - "${dirs[0]}/gold/dwarf_reader.cc" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1])
+text = source.read_text()
+old = 'std::make_pair<int, std::string>(dirindex, path)'
+new = 'std::pair<int, std::string>(dirindex, path)'
+if text.count(old) > 1:
+    raise ValueError('unexpected duplicate gold dwarf_reader make_pair')
+if old in text:
+    source.write_text(text.replace(old, new))
+PY
 # Only instantiate basic_string overloads for callers that pass a string.
 # LLVM libc++ has no char_traits<uint16_t> or char_traits<uint32_t>.
 python3 - "${dirs[0]}/gold/stringpool.h" <<'PY'
@@ -51,7 +67,9 @@ for triple in aarch64-linux-android arm-linux-androideabi i686-linux-android x86
     bash "${dirs[0]}/configure" --build=x86_64-linux-gnu --host=aarch64-linux-android --target="$triple" \
       --disable-werror --disable-nls --disable-shared --disable-gdb --disable-sim --disable-readline \
       --disable-libctf --disable-plugins --without-included-gettext --prefix=/system "${opts[@]}"
-    make -j4 MAKEINFO=true "${targets[@]}"
+    # Android bionic provides pthread symbols from libc; it has no separate
+    # libpthread linker input. GNU gold wires this variable into its link.
+    make -j4 MAKEINFO=true THREADSLIB= "${targets[@]}"
     install_tool() {
       "$STRIP" --strip-unneeded "$1" -o "$out/binutils/$triple-$2"
       chmod 755 "$out/binutils/$triple-$2"

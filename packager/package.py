@@ -70,6 +70,20 @@ def copy_files(source, destination):
             shutil.copy2(path, target)
 
 
+def _normalize_ndk_symlink(top, filename, target, archive_names):
+    original = '/buildbot/src/android/ndk-release-r23/out/linux/android-ndk-r23b/' \
+        'toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-as'
+    link = top + '/toolchains/llvm/prebuilt/linux-x86_64/' \
+        'arm-linux-androideabi/bin/as'
+    counterpart = top + '/toolchains/llvm/prebuilt/linux-x86_64/' \
+        'bin/arm-linux-androideabi-as'
+    if top == 'android-ndk-r23b' and filename == link and target == original:
+        if counterpart not in archive_names:
+            raise ValueError('r23b assembler symlink target is absent from the package')
+        return '../../bin/arm-linux-androideabi-as'
+    return target
+
+
 def safe_extract_ndk(archive, destination, top):
     destination = Path(destination).resolve()
     root = destination / top
@@ -77,6 +91,7 @@ def safe_extract_ndk(archive, destination, top):
         entries = source.infolist()
         if not entries:
             raise ValueError('empty NDK archive')
+        archive_names = {entry.filename for entry in entries}
         for entry in entries:
             rel = Path(entry.filename)
             if rel.is_absolute() or '..' in rel.parts or not rel.parts or rel.parts[0] != top:
@@ -87,7 +102,19 @@ def safe_extract_ndk(archive, destination, top):
                 path.mkdir(parents=True, exist_ok=True)
                 path.chmod(0o755)
             elif stat.S_ISLNK(mode):
-                target = source.read(entry).decode('utf-8')
+                upstream_target = source.read(entry).decode('utf-8')
+                target = _normalize_ndk_symlink(top, entry.filename, upstream_target, archive_names)
+                # r23b shipped one generated absolute buildbot link for the
+                # GNU assembler.  The link's intended target is present in
+                # the same archive; normalize only this exact, verified
+                # upstream spelling to a package-relative link.  All other
+                # absolute or escaping links remain rejected below.
+                if target != upstream_target:
+                    expected = top + '/toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-as'
+                    counterpart = source.getinfo(expected)
+                    counterpart_mode = counterpart.external_attr >> 16
+                    if stat.S_ISLNK(counterpart_mode) or counterpart.is_dir():
+                        raise ValueError('r23b assembler link target is not a regular file')
                 resolved = (path.parent / target).resolve()
                 if not resolved.is_relative_to(root):
                     raise ValueError(f'NDK symlink escapes package: {entry.filename}')
