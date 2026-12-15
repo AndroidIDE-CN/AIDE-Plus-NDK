@@ -147,6 +147,37 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'untrusted'):
                 safe_extract_ndk(archive, Path(tmp) / 'out', 'android-ndk-r29')
 
+    def test_ndk_zip_escaping_symlinks_are_rejected(self):
+        for target in ('../../outside', '/tmp/outside'):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
+                archive = Path(tmp) / 'bad.zip'
+                with zipfile.ZipFile(archive, 'w') as output:
+                    link = zipfile.ZipInfo('android-ndk-r23b/link')
+                    link.external_attr = (stat.S_IFLNK | 0o777) << 16
+                    output.writestr(link, target)
+                with self.assertRaisesRegex(ValueError, 'escapes'):
+                    safe_extract_ndk(archive, Path(tmp) / 'out', 'android-ndk-r23b')
+
+    @unittest.skipIf(os.name == 'nt', 'Windows symlink privilege is not guaranteed')
+    def test_r23b_zip_assembler_links_resolve_inside_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / 'ndk.zip'
+            prefix = 'android-ndk-r23b/toolchains/llvm/prebuilt/linux-x86_64/'
+            triples = ('aarch64-linux-android', 'arm-linux-androideabi',
+                       'i686-linux-android', 'x86_64-linux-android')
+            with zipfile.ZipFile(archive, 'w') as output:
+                for triple in triples:
+                    counterpart = prefix + 'bin/' + triple + '-as'
+                    output.writestr(counterpart, triple.encode())
+                    link = zipfile.ZipInfo(prefix + triple + '/bin/as')
+                    link.external_attr = (stat.S_IFLNK | 0o777) << 16
+                    output.writestr(link, '/buildbot/src/android/ndk-release-r23/out/linux/' + counterpart)
+            safe_extract_ndk(archive, Path(tmp) / 'out', 'android-ndk-r23b')
+            for triple in triples:
+                link = Path(tmp) / 'out' / prefix / triple / 'bin/as'
+                self.assertEqual(link.read_bytes(), triple.encode())
+                self.assertEqual(os.readlink(link), '../../bin/' + triple + '-as')
+
 
 if __name__ == '__main__':
     unittest.main()

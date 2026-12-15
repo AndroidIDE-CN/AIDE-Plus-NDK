@@ -25,7 +25,7 @@ If Google publishes an ARM64 host package, the workflow first routes it through 
 
 ## Runtime and package layout
 
-The preferred runtime is AIDE+'s uProot. Host executables therefore need to be Android aarch64, dynamically linked to bionic, PIE, and use `/system/bin/linker64`; dependencies must be Android system libraries and the Android API note must not exceed API 28. The CI ELF audit rejects x86_64, glibc, static, non-PIE, unexpected interpreter, and over-API binaries. Functional smoke runs on an ARM64 Actions runner inside a pinned Termux bionic container. It checks Clang plus an actual link and run, GNU make, yasm, glslc, and a small `ndk-build` project.
+The preferred runtime is AIDE+'s uProot. Host executables therefore need to be Android aarch64, dynamically linked to bionic, PIE, and use `/system/bin/linker64`; dependencies must be Android system libraries and the Android API note must not exceed API 28. The CI ELF audit rejects x86_64, glibc, static, non-PIE, unexpected interpreter, and over-API binaries. Functional smoke runs on an ARM64 Actions runner inside a pinned Termux bionic container. It checks Clang with that revision's actual linker and runs the result, GNU make, yasm/glslc when present, and small `ndk-build` and CMake projects. Legacy releases separately exercise GNU BFD and gold; passing LLD does not replace GNU validation.
 
 The archive has one top-level directory named after the upstream NDK package, for example `android-ndk-r29/`. AIDE+ installs it at `android-sdk/ndk/<Pkg.Revision>`. The Android host directories are named `linux-aarch64`; `linux-x86_64` aliases are retained for NDK scripts that still probe that host name. LLVM, general prebuilt tools, and shader tools remain under their upstream parent directories.
 

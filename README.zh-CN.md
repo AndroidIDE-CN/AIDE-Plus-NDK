@@ -25,7 +25,7 @@ r29 官方 Linux 包大小为 `783549481` 字节，SHA-1 为 `87e2bb7e9be5d6a1c6
 
 ## 运行要求与目录
 
-首选 AIDE+ uProot。宿主程序需要是 Android aarch64 动态 bionic PIE，解释器为 `/system/bin/linker64`；依赖必须是 Android 系统库，Android API note 不得高于 API 28。CI 的 ELF 检查会拒绝 x86_64、glibc、静态、非 PIE、解释器不符及 API 超限程序。ARM64 Actions runner 会在固定版本 Termux bionic 容器中执行实际冒烟：Clang 编译、启动 `ld.lld` 并运行产物，GNU make、yasm、glslc，以及一个小型 `ndk-build` 项目。
+首选 AIDE+ uProot。宿主程序需要是 Android aarch64 动态 bionic PIE，解释器为 `/system/bin/linker64`；依赖必须是 Android 系统库，Android API note 不得高于 API 28。CI 的 ELF 检查会拒绝 x86_64、glibc、静态、非 PIE、解释器不符及 API 超限程序。ARM64 Actions runner 会在固定版本 Termux bionic 容器中执行实际冒烟：Clang 编译、启动该版实际链接器并运行产物，GNU make、存在时的 yasm/glslc，以及小型 `ndk-build` 和 CMake 项目。旧版还分别执行 GNU BFD 和 gold 链接，不能用 LLD 的成功代替 GNU 验收。
 
 归档只有一个上游 NDK 名称作为顶层目录，例如 `android-ndk-r29/`。AIDE+ 安装位置为 `android-sdk/ndk/<Pkg.Revision>`。Android 宿主目录使用 `linux-aarch64`；同时保留 `linux-x86_64` 别名，供仍按该名字探测宿主平台的 NDK 脚本使用。LLVM、普通预构建工具和 shader 工具仍放在上游对应父目录下。
 
