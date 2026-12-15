@@ -56,10 +56,10 @@
     "status": "manual"
   },
   "r22b": {
-    "attempts": 6,
-    "lastAttempt": "2026-12-15T11:35:37+00:00",
-    "reason": "package (r22b) / assemble: ValueError: .work/assemble/r22b/android-ndk-r22b/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530512421/attempts/1",
+    "attempts": 7,
+    "lastAttempt": "2026-12-15T11:57:28+00:00",
+    "reason": "package (r22b) / assemble: ValueError: .work/assemble/r22b/android-ndk-r22b/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/lib/lib64/libc++.so.1: expected 64-bit AArch64 ELF",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49534083780/attempts/1",
     "status": "manual"
   }
 }
