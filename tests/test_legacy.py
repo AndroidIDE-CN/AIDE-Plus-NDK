@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -61,6 +62,18 @@ class LegacyTests(unittest.TestCase):
         self.assertIn('ifneq (,$(filter -fsanitize=% -fno-sanitize=%', sanitizers.read_text())
         self.assertIn('arm64|aarch64)', script.read_text())
         self.assertIn('set(ANDROID_HOST_TAG linux-aarch64)', cmake.read_text())
+
+    def test_legacy_make_shell_patch_matches_scalar_and_array(self):
+        script = (Path(__file__).parents[1] / 'scripts' / 'hosts.sh').read_text()
+        self.assertIn('default_shell\\(\\[\\]\\)\\? = "/bin/sh"|default_shell\\1 = "/system/bin/sh"', script)
+        for source in ('char *default_shell = "/bin/sh";',
+                       'char default_shell[] = "/bin/sh";'):
+            patched = re.sub(r'default_shell(\[\])? = "/bin/sh"',
+                             lambda match: 'default_shell' + (match[1] or '') + ' = "/system/bin/sh"',
+                             source)
+            self.assertIn('default_shell', patched)
+            self.assertIn(' = "/system/bin/sh";', patched)
+            self.assertNotIn(' = "/bin/sh";', patched)
 
     def test_host_cleanup(self):
         pre = self.root / 'prebuilt/linux-x86_64/bin'
