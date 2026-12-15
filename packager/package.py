@@ -153,6 +153,10 @@ def android_scripts(root):
                                         'if(CMAKE_HOST_SYSTEM_NAME STREQUAL Android)\n'
                                         '  set(ANDROID_HOST_TAG linux-aarch64)\n'
                                         'elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL Linux)')
+        # r24 delegates compiler discovery to CMake >= 3.21, which cannot
+        # detect Android as an NDK host. Respect explicit project overrides.
+        text = text.replace('elseif(CMAKE_VERSION VERSION_LESS "3.21")',
+                            'elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL Android OR CMAKE_VERSION VERSION_LESS "3.21")')
         path.write_text(text)
     for common in (root / 'build/tools/ndk_bin_common.sh', root / 'build/ndk-build'):
         if common.is_file():
