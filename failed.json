@@ -12,9 +12,11 @@
     "status": "retry"
   },
   "r19c": {
-    "attempts": 0,
-    "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b1e587399607f0b524d55bbea0921adff27112aa/"
+    "attempts": 1,
+    "lastAttempt": "2026-12-15T02:20:58+00:00",
+    "reason": "package (r19c) / hosts / tools: configure: error: /bin/sh config/config.sub aarch64-linux-android failed",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442723589/attempts/1",
+    "status": "retry"
   },
   "r20": {
     "attempts": 1,
