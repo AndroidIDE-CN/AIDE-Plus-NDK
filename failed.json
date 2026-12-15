@@ -49,10 +49,10 @@
     "status": "retry"
   },
   "r21e": {
-    "attempts": 1,
-    "lastAttempt": "2026-12-15T02:08:34+00:00",
-    "reason": "package (r21e) / configure / compile: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/llvm-project/llvm/include/llvm/Demangle/MicrosoftDemangleNodes.h:33:19: error: unknown type name 'uint8_t'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442693917/attempts/1",
+    "attempts": 2,
+    "lastAttempt": "2026-12-15T03:04:55+00:00",
+    "reason": "package (r21e) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/binutils/binutils-2.27/gold/ffsll.c:34:1: error: redefinition of 'ffsll'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49443544514/attempts/1",
     "status": "retry"
   },
   "r22b": {
