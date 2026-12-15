@@ -15,6 +15,7 @@
       "expandedSize": 1677362027,
       "prerelease": true,
       "source": "Google Android NDK r31-beta1; official x86_64 archive SHA-1 verified",
+      "companions": [],
       "upstream": {
         "sha1": "2447e89ff0cba8cfd78a8d9cc5030a8fb9c20c40",
         "size": 790644945,
@@ -38,6 +39,7 @@
       "expandedSize": 1608470220,
       "prerelease": false,
       "source": "Google Android NDK r30; official x86_64 archive SHA-1 verified",
+      "companions": [],
       "upstream": {
         "sha1": "5107f898313790e449e87eee2183d9a20602dee9",
         "size": 738633529,
@@ -61,6 +63,7 @@
       "expandedSize": 1726103045,
       "prerelease": false,
       "source": "Google Android NDK r29; official x86_64 archive SHA-1 verified",
+      "companions": [],
       "upstream": {
         "sha1": "87e2bb7e9be5d6a1c6cdf5ec40dd4e0c6d07c30b",
         "size": 783549481,
@@ -84,6 +87,7 @@
       "expandedSize": 1700456165,
       "prerelease": true,
       "source": "Google Android NDK r29-beta1; official x86_64 archive SHA-1 verified",
+      "companions": [],
       "upstream": {
         "sha1": "ec2d8801e42009edf66be853c1bab9ba216378f9",
         "size": 773995428,
@@ -107,6 +111,7 @@
       "expandedSize": 1542043874,
       "prerelease": false,
       "source": "Google Android NDK r28c; official x86_64 archive SHA-1 verified",
+      "companions": [],
       "upstream": {
         "sha1": "a7b54a5de87fecd125a17d54f73c446199e72a64",
         "size": 722261334,
@@ -130,6 +135,7 @@
       "expandedSize": 1632092345,
       "prerelease": false,
       "source": "Google Android NDK r27d; official x86_64 archive SHA-1 verified",
+      "companions": [],
       "upstream": {
         "sha1": "22105e410cf29afcf163760cc95522b9fb981121",
         "size": 663956036,
@@ -153,6 +159,7 @@
       "expandedSize": 1632087815,
       "prerelease": false,
       "source": "Google Android NDK r27b; official x86_64 archive SHA-1 verified",
+      "companions": [],
       "upstream": {
         "sha1": "6fc476b2e57d7c01ac0c95817746b927035b9749",
         "size": 663976775,

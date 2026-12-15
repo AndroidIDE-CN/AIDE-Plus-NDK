@@ -8,6 +8,7 @@ for attempt in 1 2 3 4 5; do
   # Discard only the parent of the failed push, never rebase stale index data.
   git switch --detach FETCH_HEAD
   python3 -m packager.index --repository "$repo"
+  python3 -m packager.index --check --repository "$repo"
   if [[ -n ${ATTEMPTED_TAGS:-} ]]; then python3 -m packager.plan --record; fi
   git add index.json failed.json
   if git diff --cached --quiet; then

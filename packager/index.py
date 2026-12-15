@@ -19,12 +19,12 @@ def gh_json(*args):
 
 
 def version_key(value):
-    match = re.fullmatch(r'(\d+(?:\.\d+){2})(?:-(beta|rc)(\d+))?', value)
+    match = re.fullmatch(r'([0-9]+(?:\.[0-9]+){2,3})(?:-(alpha|beta|rc)([0-9]+))?', value)
     if not match:
         raise ValueError(f'invalid NDK version: {value}')
     numbers = tuple(int(part) for part in match[1].split('.'))
-    kind = {'beta': 0, 'rc': 1, None: 2}[match[2]]
-    return (*numbers, kind, int(match[3] or 0))
+    kind = {'alpha': -1, 'beta': 0, 'rc': 1, None: 2}[match[2]]
+    return (*numbers, *([-1] if len(numbers) == 3 else []), kind, int(match[3] or 0))
 
 
 def release_tags(repository=REPOSITORY):
@@ -34,12 +34,24 @@ def release_tags(repository=REPOSITORY):
 
 
 def validate(index, repository=REPOSITORY):
+    try:
+        _validate(index, repository)
+    except (AttributeError, KeyError, TypeError) as error:
+        raise ValueError(f'Invalid index field: {error}') from error
+
+
+def _validate(index, repository):
     if (type(index['format']) is not int or index['format'] != 1 or index['repository'] != repository
             or not isinstance(index['packages'], list)):
         raise ValueError('Invalid index header')
     ids = set()
+    urls = set()
     previous = None
     for entry in index['packages']:
+        if ({'directoryName', 'nestedZip', 'repairTextLinks', 'ollvm'}.intersection(entry)
+                or entry.get('companions') != [] or entry['url'] in urls):
+            raise ValueError('Unsupported package field, companions or duplicate URL')
+        urls.add(entry['url'])
         tag = entry['archiveRoot'].removeprefix('android-ndk-')
         match = re.fullmatch(TAG, tag)
         if not match or entry['archiveRoot'] != 'android-ndk-' + tag:
@@ -60,7 +72,7 @@ def validate(index, repository=REPOSITORY):
                 or not re.fullmatch('[0-9a-f]{64}', entry['sha256'])):
             raise ValueError(f'{tag}: invalid URL or digest')
         if (any(type(entry[k]) is not int or entry[k] <= 0 for k in ('size', 'expandedSize', 'minApi'))
-                or entry['size'] >= 2**31 or entry['expandedSize'] < entry['size'] or entry['minApi'] not in (26, 28)):
+                or max(entry['size'], entry['expandedSize']) > 16 * 1024**3 or entry['minApi'] not in range(26, 29)):
             raise ValueError(f'{tag}: invalid size or API')
         upstream = entry['upstream']
         if (upstream['url'] not in {f'{BASE}android-ndk-{tag}-linux{s}.zip' for s in ('', '-x86_64', '-arm64')}
@@ -113,7 +125,7 @@ def generate(repository=REPOSITORY):
                 'label': meta['label'], 'url': f"https://github.com/{repository}/releases/download/{tag}/{meta['asset']}",
                 'sha256': meta['sha256'], 'size': meta['size'], 'archiveRoot': meta['archiveRoot'],
                 'minApi': meta['minApi'], 'expandedSize': meta['expandedSize'],
-                'prerelease': bool(meta['prerelease']), 'source': meta['source'],
+                'prerelease': meta['prerelease'], 'source': meta['source'], 'companions': [],
                 'upstream': meta['upstream'], 'build': meta['build'],
             })
     packages.sort(key=lambda entry: version_key(entry['version']), reverse=True)

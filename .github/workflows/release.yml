@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       tags: ${{ steps.list.outputs.tags }}
+      custom: ${{ steps.list.outputs.custom }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
@@ -47,12 +48,13 @@ jobs:
       tag: ${{ matrix.tag }}
       reuse_llvm_run_id: ${{ inputs.reuse_llvm_run_id || '' }}
       reuse_hosts_run_id: ${{ inputs.reuse_hosts_run_id || '' }}
-      force_custom: ${{ inputs.force_custom || false }}
+      force_custom: ${{ inputs.force_custom || contains(fromJSON(needs.plan.outputs.custom), matrix.tag) }}
   publish:
     needs: [plan, package]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tags != '[]' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         tag: ${{ fromJSON(needs.plan.outputs.tags) }}
     concurrency:
@@ -67,6 +69,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
+      - name: Require successful smoke before downloading either artifact
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            | jq -e --arg name "ndk-$TAG-smoke" 'any(.artifacts[]; .name == $name and (.expired | not))' \
+            || { echo "::error::No passing smoke for $TAG. See package ($TAG) jobs."; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ndk-${{ matrix.tag }}-smoke
@@ -113,7 +120,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions: {contents: write}
+    permissions: {contents: write, actions: read}
     env:
       GH_TOKEN: ${{ github.token }}
       GITHUB_REPOSITORY: ${{ github.repository }}
@@ -125,3 +132,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: true}
       - run: bash .github/scripts/update_index.sh
+  issues:
+    needs: update-index
+    if: ${{ !cancelled() && needs.update-index.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, issues: write}
+    timeout-minutes: 10
+    concurrency: ndk-failure-issues
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {ref: main, persist-credentials: false}
+      - run: python3 -m packager.failures
+        env:
+          GH_TOKEN: ${{ github.token }}

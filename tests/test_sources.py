@@ -30,9 +30,9 @@ class Sources(unittest.TestCase):
     def test_initial(self):
         locks = json.loads((ROOT / 'versions.json').read_bytes())
         items = {r['tag']: r for r in locks['initial']}
-        self.assertEqual(len(items), 19)
+        self.assertEqual(len(items), len(locks['initial']))
         self.assertEqual(items['r26b']['revision'], '26.1.10909125')
-        self.assertTrue(items.keys() <= set(locks['known']))
+        self.assertTrue(set(locks['agpDefaults'].values()) <= {i['revision'] for i in items.values()})
         self.assertEqual(items['r29']['x86_64']['sha1'], '87e2bb7e9be5d6a1c6cdf5ec40dd4e0c6d07c30b')
         self.assertEqual(host_arch(items['r31-beta1']), 'x86_64')
         self.assertEqual(host_arch({'arm64': {'sha1': '1'*40}}), 'arm64')

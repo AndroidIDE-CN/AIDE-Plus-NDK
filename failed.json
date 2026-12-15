@@ -1,50 +1,69 @@
 {
   "r17c": {
-    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements. No unified API 28 stub directory.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/e035f48122d15f10b71ae8ca2ced6794e5385221/"
+    "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/e035f48122d15f10b71ae8ca2ced6794e5385221/",
+    "attempts": 0
   },
   "r18b": {
-    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements. No unified API 28 stub directory.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/a402000426dffc4914b1180d712b5fda13411abd/"
+    "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/a402000426dffc4914b1180d712b5fda13411abd/",
+    "attempts": 0
   },
   "r19c": {
-    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b1e587399607f0b524d55bbea0921adff27112aa/"
+    "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b1e587399607f0b524d55bbea0921adff27112aa/",
+    "attempts": 0
   },
   "r20b": {
-    "reason": "Split llvm, clang and lld projects. The build also needs legacy binutils, Python 2 and GDB host replacements.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/01567e172f7ad7a2cf12bc1f867a13bd5a10f365/"
+    "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/01567e172f7ad7a2cf12bc1f867a13bd5a10f365/",
+    "attempts": 0
   },
   "r21e": {
-    "reason": "LLVM 9 without PATCHES.json. The build also needs legacy binutils, Python 2 and GDB host replacements.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b82096a791197b9117bdbfeed8d3018f77b0caf2/"
+    "reason": "Pending first build: Clang 9 manifest predates PATCHES.json, GNU binutils and legacy host layout.",
+    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b82096a791197b9117bdbfeed8d3018f77b0caf2/",
+    "attempts": 0
   },
   "r22b": {
-    "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396655523"
+    "reason": "assemble: target prebuilt/android-arm/gdbserver classified as host",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396655523",
+    "attempts": 1,
+    "lastAttempt": "2026-12-14T22:32:17Z"
   },
   "r23b": {
-    "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396662267"
+    "reason": "first / compile: runner received shutdown signal at Clang AST, ninja interrupted",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396662267",
+    "attempts": 1,
+    "lastAttempt": "2026-12-14T21:49:20Z"
   },
   "r23c": {
-    "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396672103"
+    "reason": "assemble: target prebuilt/android-arm/gdbserver classified as host",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396672103",
+    "attempts": 1,
+    "lastAttempt": "2026-12-14T22:22:06Z"
   },
   "r24": {
-    "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396679283"
+    "reason": "assemble: x86_64 prebuilt/lib/python2.7/config/python.o",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396679283",
+    "attempts": 1,
+    "lastAttempt": "2026-12-14T22:25:13Z"
   },
   "r25c": {
-    "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396686351"
+    "reason": "assemble: dangling shader-tools/linux-aarch64/libc++.so.1 alias",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396686351",
+    "attempts": 1,
+    "lastAttempt": "2026-12-14T22:29:03Z"
   },
   "r26b": {
-    "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396697492"
+    "reason": "first / compile: sancov.cpp:521 ClIgnorelist explicit string constructor",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396697492",
+    "attempts": 1,
+    "lastAttempt": "2026-12-14T22:31:03Z"
   },
   "r26d": {
-    "reason": "No public release after the build; inspect the failed job before retrying.",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396707722"
+    "reason": "first / compile: sancov.cpp:521 ClIgnorelist explicit string constructor",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396707722",
+    "attempts": 1,
+    "lastAttempt": "2026-12-14T22:35:47Z"
   }
 }

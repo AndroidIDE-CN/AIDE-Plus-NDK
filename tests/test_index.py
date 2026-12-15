@@ -31,7 +31,7 @@ class IndexTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'descending'):
             validate(index)
         index['packages'][1] = index['packages'][0]
-        with self.assertRaisesRegex(ValueError, 'unique'):
+        with self.assertRaisesRegex(ValueError, 'unique|duplicate'):
             validate(index)
 
     def test_invalid_entries(self):
@@ -42,6 +42,23 @@ class IndexTests(unittest.TestCase):
                 index = self.index()
                 index['packages'][0][field] = bad
                 validate(index)
+
+    def test_app_contract(self):
+        validate(json.loads((ROOT / 'index.json').read_bytes()))
+        for key, value in dict(directoryName=None, nestedZip=False, repairTextLinks=[], ollvm={},
+                               companions=['ndk-r29'], source=' ', label='', prerelease=1, kind='cmake',
+                               size=16*1024**3+1, expandedSize=16*1024**3+1, minApi=25, sha256='A'*64,
+                               archiveRoot='ndk-r31-beta1', upstream={'url': 'http://example.org'}, build={}).items():
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                idx = self.index()
+                idx['packages'][0][key] = value
+                validate(idx)
+        idx = self.index()
+        idx['packages'][0].update(minApi=27, expandedSize=16*1024**3)
+        validate(idx)
+        del idx['packages'][0]['companions']
+        with self.assertRaises(ValueError):
+            validate(idx)
 
     def test_rejects_asset_drift(self):
         meta = metadata('r29')
