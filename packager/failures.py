@@ -23,8 +23,9 @@ def reasons(run, tags):
     if not tags:
         return result
     try:
-        jobs = gh_json('api', f'repos/{REPOSITORY}/actions/runs/{run}/jobs?per_page=100')['jobs']
-        for job in jobs:
+        pages = gh_json('api', '--paginate', '--slurp',
+                        f'repos/{REPOSITORY}/actions/runs/{run}/jobs?per_page=100')
+        for job in (job for page in pages for job in page['jobs']):
             if job['conclusion'] not in ('failure', 'cancelled', 'timed_out'):
                 continue
             for tag in tags:

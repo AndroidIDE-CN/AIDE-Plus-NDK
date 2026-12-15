@@ -45,6 +45,11 @@ PY
 # The 2.27 makefile still builds this fallback when the probe succeeds.
 # Bionic defines ffsll inline in strings.h on API 28.
 printf '#include <strings.h>\n' > "${dirs[0]}/gold/ffsll.c"
+# The top-level binutils make clears propagated command-line overrides for
+# submakes. Patch gold's generated input too, rather than relying solely on
+# THREADSLIB= at the outer make invocation. Keep --enable-threads: pthread
+# implementation and symbols are part of bionic's libc.
+sed -i 's/THREADSLIB = -lpthread/THREADSLIB =/' "${dirs[0]}/gold/Makefile.am" "${dirs[0]}/gold/Makefile.in"
 export CC_FOR_BUILD=cc CXX_FOR_BUILD=c++ AR_FOR_BUILD=ar RANLIB_FOR_BUILD=ranlib
 export CFLAGS="$CFLAGS -fcommon -Wno-error=int-conversion -Wno-error=implicit-int"
 export CXXFLAGS="-O2 -fPIE -std=gnu++11 -ffile-prefix-map=$PWD=/aide"

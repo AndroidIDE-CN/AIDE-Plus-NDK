@@ -106,6 +106,7 @@ class PackageTests(unittest.TestCase):
         self.assertIn('std::make_pair<int, std::string>(dirindex, path)', script)
         self.assertIn('std::pair<int, std::string>(dirindex, path)', script)
         self.assertIn('THREADSLIB=', script)
+        self.assertIn('s/THREADSLIB = -lpthread/THREADSLIB =/', script)
 
     def test_r23b_absolute_assembler_link_is_normalized_narrowly(self):
         top = 'android-ndk-r23b'

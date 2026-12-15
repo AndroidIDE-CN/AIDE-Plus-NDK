@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from packager.failures import diagnostic, sync, TITLE
+from packager.failures import diagnostic, reasons, sync, TITLE
 from packager.plan import defaults, eligible, reconcile, scope, select
 from packager.upstream import ROOT
 
@@ -55,6 +55,17 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(failed['r30']['reason'], 'link failed')
         self.assertEqual(reconcile(failed, ['r30'], {'r29', 'r30'}, 'success'), {})
         self.assertEqual(diagnostic('2026-01-01Z file.cpp:12: error: bad\n##[error]exit 1'), 'file.cpp:12: error: bad')
+
+    @patch('packager.failures.subprocess.run')
+    @patch('packager.failures.gh_json')
+    def test_failure_logs_cover_all_job_pages(self, rows, command):
+        rows.return_value = [dict(jobs=[dict(conclusion='success')]), dict(jobs=[dict(
+            id=42, name='package (r17c) / hosts / tools', conclusion='failure',
+            steps=[dict(name='build binutils', conclusion='failure')])])]
+        command.return_value.stdout = b'2026-12-15Z ld.lld: error: unable to find library -lpthread'
+        self.assertIn('unable to find library -lpthread', reasons(123, ['r17c'])['r17c'])
+        self.assertIn('--paginate', rows.call_args.args)
+        self.assertIn('--slurp', rows.call_args.args)
 
     @patch('packager.failures.gh')
     @patch('packager.failures.gh_json')
