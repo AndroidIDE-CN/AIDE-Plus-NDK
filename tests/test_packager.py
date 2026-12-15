@@ -109,16 +109,17 @@ class PackageTests(unittest.TestCase):
 
     def test_r23b_absolute_assembler_link_is_normalized_narrowly(self):
         top = 'android-ndk-r23b'
-        link = top + '/toolchains/llvm/prebuilt/linux-x86_64/arm-linux-androideabi/bin/as'
-        original = ('/buildbot/src/android/ndk-release-r23/out/linux/android-ndk-r23b/'
-                    'toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-as')
-        counterpart = top + '/toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-as'
-        self.assertEqual(_normalize_ndk_symlink(top, link, original, {counterpart}),
-                         '../../bin/arm-linux-androideabi-as')
-        self.assertEqual(_normalize_ndk_symlink(top, link, '/tmp/attacker', {counterpart}),
-                         '/tmp/attacker')
-        with self.assertRaisesRegex(ValueError, 'absent'):
-            _normalize_ndk_symlink(top, link, original, set())
+        for triple in ('aarch64-linux-android', 'arm-linux-androideabi',
+                       'i686-linux-android', 'x86_64-linux-android'):
+            link = top + '/toolchains/llvm/prebuilt/linux-x86_64/' + triple + '/bin/as'
+            counterpart = top + '/toolchains/llvm/prebuilt/linux-x86_64/bin/' + triple + '-as'
+            original = '/buildbot/src/android/ndk-release-r23/out/linux/' + counterpart
+            self.assertEqual(_normalize_ndk_symlink(top, link, original, {counterpart}),
+                             '../../bin/' + triple + '-as')
+            self.assertEqual(_normalize_ndk_symlink(top, link, '/tmp/attacker', {counterpart}),
+                             '/tmp/attacker')
+            with self.assertRaisesRegex(ValueError, 'absent'):
+                _normalize_ndk_symlink(top, link, original, set())
 
     @unittest.skipIf(os.name == 'nt', 'Windows symlink privilege is not guaranteed')
     def test_ndk_zip_symlinks_are_preserved(self):

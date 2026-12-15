@@ -71,16 +71,17 @@ def copy_files(source, destination):
 
 
 def _normalize_ndk_symlink(top, filename, target, archive_names):
-    original = '/buildbot/src/android/ndk-release-r23/out/linux/android-ndk-r23b/' \
-        'toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-as'
-    link = top + '/toolchains/llvm/prebuilt/linux-x86_64/' \
-        'arm-linux-androideabi/bin/as'
-    counterpart = top + '/toolchains/llvm/prebuilt/linux-x86_64/' \
-        'bin/arm-linux-androideabi-as'
-    if top == 'android-ndk-r23b' and filename == link and target == original:
-        if counterpart not in archive_names:
-            raise ValueError('r23b assembler symlink target is absent from the package')
-        return '../../bin/arm-linux-androideabi-as'
+    if top != 'android-ndk-r23b':
+        return target
+    prefix = top + '/toolchains/llvm/prebuilt/linux-x86_64/'
+    for triple in ('aarch64-linux-android', 'arm-linux-androideabi',
+                   'i686-linux-android', 'x86_64-linux-android'):
+        counterpart = prefix + 'bin/' + triple + '-as'
+        original = '/buildbot/src/android/ndk-release-r23/out/linux/' + counterpart
+        if filename == prefix + triple + '/bin/as' and target == original:
+            if counterpart not in archive_names:
+                raise ValueError('r23b assembler symlink target is absent from the package')
+            return '../../bin/' + triple + '-as'
     return target
 
 
@@ -104,13 +105,13 @@ def safe_extract_ndk(archive, destination, top):
             elif stat.S_ISLNK(mode):
                 upstream_target = source.read(entry).decode('utf-8')
                 target = _normalize_ndk_symlink(top, entry.filename, upstream_target, archive_names)
-                # r23b shipped one generated absolute buildbot link for the
-                # GNU assembler.  The link's intended target is present in
-                # the same archive; normalize only this exact, verified
-                # upstream spelling to a package-relative link.  All other
+                # r23b shipped four generated absolute buildbot links for
+                # GNU as. Their intended targets are present in the archive;
+                # normalize only these exact, verified upstream spellings
+                # to package-relative links. All other
                 # absolute or escaping links remain rejected below.
                 if target != upstream_target:
-                    expected = top + '/toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-as'
+                    expected = (path.parent / target).resolve().relative_to(destination).as_posix()
                     counterpart = source.getinfo(expected)
                     counterpart_mode = counterpart.external_attr >> 16
                     if stat.S_ISLNK(counterpart_mode) or counterpart.is_dir():
