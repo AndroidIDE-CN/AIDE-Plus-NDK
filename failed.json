@@ -7,10 +7,10 @@
     "status": "retry"
   },
   "r18b": {
-    "attempts": 1,
-    "lastAttempt": "2026-12-15T02:17:03+00:00",
-    "reason": "package (r18b) / configure / compile: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/llvm-project/llvm/lib/Demangle/ItaniumDemangle.cpp:103:36: error: no member named 'numeric_limits' in namespace 'std'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442730633/attempts/1",
+    "attempts": 2,
+    "lastAttempt": "2026-12-15T03:05:07+00:00",
+    "reason": "package (r18b) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/binutils/binutils-2.27/gold/dwarf_reader.cc:1964:27: error: no matching function for call to 'make_pair'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49444577826/attempts/1",
     "status": "retry"
   },
   "r19c": {
