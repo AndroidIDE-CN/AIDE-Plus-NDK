@@ -230,10 +230,14 @@ def install_binutils(root, tc, hosts, omitted):
             if folder == gcc:
                 if Path(str(prefix) + 'gcc').exists() and 'GCC host drivers' not in omitted:
                     omitted.append('GCC host drivers')
-                for name in ('bin', 'libexec', 'lib/bfd-plugins'):
+                # lib/lib64 is the desktop GNU tools' C++ runtime, whereas
+                # lib/gcc contains target libgcc/CRT and must be preserved.
+                for name in ('bin', 'libexec', 'lib/bfd-plugins', 'lib/lib64'):
                     location = gcc / name
                     if location.is_dir() and not location.is_symlink():
                         shutil.rmtree(location)
+                if 'desktop GNU C++ runtime and plugins' not in omitted:
+                    omitted.append('desktop GNU C++ runtime and plugins')
                 (gcc / 'bin').mkdir(exist_ok=True)
             native = hosts / 'binutils'
             if not (native / (triple + '-as')).is_file():

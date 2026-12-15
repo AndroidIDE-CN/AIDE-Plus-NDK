@@ -78,7 +78,7 @@ AGP 3.6 和 4.0 取 Google Maven 源码包 `NdkLocator.kt` 中的 `ANDROID_GRADL
 | r23b、r23c | LLD | L/bin 仅 as | L/sysroot |
 | r24 及以上 | LLD | 无 | L/sysroot |
 
-r17–r20 从各自清单中独立锁定 LLVM、Clang、LLD，r21 使用清单锁定的 LLVM 单仓。r17c 和 r22b 没有独立的 AOSP binutils 标签，分别使用该系列的 `ndk-r17b`、`ndk-r22`，实际提交随包记录。GNU 2.27 按每个目标构建，依据原包 `ld` 与 `ld.bfd`、`ld.gold` 的字节匹配选择别名。保留目标 libgcc 和 CRT。r17–r21 冒烟实际执行默认 GNU 链接及 BFD、gold，r22 也测两个 GNU 链接器。所有新包须通过 API 28 宿主 ELF 检查、arm64 bionic 下的编译链接运行、`ndk-build` 和校验过的 CMake 3.22.1 + Ninja 小工程。
+r17–r20 从各自清单中独立锁定 LLVM、Clang、LLD，r21 使用清单锁定的 LLVM 单仓。r17c 和 r22b 没有独立的 AOSP binutils 标签，分别使用该系列的 `ndk-r17b`、`ndk-r22`，实际提交随包记录。GNU 2.27 按每个目标构建，依据原包 `ld` 与 `ld.bfd`、`ld.gold` 的字节匹配选择别名。移除并登记 GNU 宿主目录的桌面 C++ 运行库和插件，保留目标 libgcc 和 CRT。r17–r21 冒烟实际执行默认 GNU 链接及 BFD、gold，r22 也测两个 GNU 链接器。所有新包须通过 API 28 宿主 ELF 检查、arm64 bionic 下的编译链接运行、`ndk-build` 和校验过的 CMake 3.22.1 + Ninja 小工程。
 
 新包 `aide-package.json` 和旁置 JSON 记录 `layout`、`omitted`。自建包不带宿主 GCC、GDB、Python、桌面 simpleperf 或 RenderScript 编译器，早期精简 LLVM 也不带宿主 LLDB 和 clang-tools-extra。旧版 glslang 没有根级 LICENSE 时，包内保留该版本源码归档及带版权声明的源码全文。需要 Python 的调试脚本不保证可用。r17 的 ABI 表在打包时由原包 `meta/abis.json` 生成。冒烟指定 APP_PLATFORM、NDK_DEBUG、NDK_PROJECT_PATH=null 和输出目录。部分版本从 project.properties 推导平台、解析 AndroidManifest.xml 的 minSdkVersion 或 debuggable、生成 compile_commands.json 时仍调用 Python，使用这些功能须按该版脚本提供兼容的 `NDK_HOST_PYTHON`。
 

@@ -109,12 +109,21 @@ class LegacyTests(unittest.TestCase):
         for folder in (gcc, self.tc):
             (folder / 'bin' / (triple + '-as')).write_bytes(b'desktop')
         (gcc / 'bin' / (triple + '-gcc')).touch()
+        desktop = gcc / 'lib/lib64/libc++.so.1'
+        desktop.parent.mkdir(parents=True)
+        desktop.write_bytes(b'desktop')
+        target = gcc / 'lib/gcc' / triple / '4.9/libgcc.a'
+        target.parent.mkdir(parents=True)
+        target.write_bytes(b'target archive')
         for name in ('as', 'ld.bfd', 'ld.gold'):
             (hosts / 'binutils' / (triple + '-' + name)).write_bytes(b'bionic')
         (hosts / 'binutils' / (triple + '-ld')).symlink_to(triple + '-ld.bfd')
         omitted = []
         install_binutils(self.root, self.tc, hosts, omitted)
         self.assertIn('GCC host drivers', omitted)
+        self.assertIn('desktop GNU C++ runtime and plugins', omitted)
+        self.assertFalse(desktop.exists())
+        self.assertEqual(target.read_bytes(), b'target archive')
         rename_host_dirs(self.root, 'linux-x86_64', 'linux-aarch64')
         for folder in (gcc, self.tc):
             self.assertEqual((folder / triple / 'bin/ld').read_bytes(), b'bionic')
