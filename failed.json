@@ -28,11 +28,11 @@
     "status": "manual"
   },
   "r20b": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:02:08+00:00",
-    "reason": "package (r20b) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522677192/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:37:19+00:00",
+    "reason": "package (r20b) / assemble: ValueError: .work/assemble/r20b/android-ndk-r20b/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530658702/attempts/1",
+    "status": "manual"
   },
   "r21": {
     "attempts": 5,
