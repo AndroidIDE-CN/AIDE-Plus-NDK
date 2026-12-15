@@ -84,10 +84,11 @@
     "status": "retry"
   },
   "r26b": {
-    "attempts": 1,
-    "lastAttempt": "2026-12-14T22:31:03Z",
-    "reason": "first / compile: sancov.cpp:521 ClIgnorelist explicit string constructor",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396697492"
+    "attempts": 2,
+    "lastAttempt": "2026-12-15T03:15:55+00:00",
+    "reason": "package (r26b) / smoke: CMake Error at CMakeLists.txt:2 (project):",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49441763509/attempts/1",
+    "status": "retry"
   },
   "r26d": {
     "attempts": 1,
