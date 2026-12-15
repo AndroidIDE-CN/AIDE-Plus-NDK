@@ -195,6 +195,30 @@
       }
     },
     {
+      "id": "ndk-r26b",
+      "kind": "ndk",
+      "version": "26.1.10909125",
+      "label": "NDK r26b",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r26b/ndk-r26b-aarch64-linux-android.tar.xz",
+      "sha256": "974e3a7843eed5a44e15b0bb45d3d3dc56d2cf7199d4c9e056f2eab1c6a58b77",
+      "size": 223914780,
+      "archiveRoot": "android-ndk-r26b",
+      "minApi": 28,
+      "expandedSize": 1274755923,
+      "prerelease": false,
+      "source": "Google Android NDK r26b; official x86_64 archive SHA-1 verified",
+      "companions": [],
+      "upstream": {
+        "sha1": "fdf33d9f6c1b3f16e5459d53a82c7d2201edbcc4",
+        "size": 669320864,
+        "url": "https://dl.google.com/android/repository/android-ndk-r26b-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-15",
+        "packager": "247b9f5163703bd3de0713afa4ec1d94bdf43573"
+      }
+    },
+    {
       "id": "ndk-r25c",
       "kind": "ndk",
       "version": "25.2.9519653",
@@ -216,6 +240,30 @@
       "build": {
         "date": "2026-12-15",
         "packager": "66a8b84adb821f4989396547a4b87453dfc6a198"
+      }
+    },
+    {
+      "id": "ndk-r25b",
+      "kind": "ndk",
+      "version": "25.1.8937393",
+      "label": "NDK r25b",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r25b/ndk-r25b-aarch64-linux-android.tar.xz",
+      "sha256": "2d2cf5f514f3ada6bc215f65ddd5ce4007f345280e2d5637fc01d5662493fe82",
+      "size": 196223176,
+      "archiveRoot": "android-ndk-r25b",
+      "minApi": 28,
+      "expandedSize": 1076691255,
+      "prerelease": false,
+      "source": "Google Android NDK r25b; official x86_64 archive SHA-1 verified",
+      "companions": [],
+      "upstream": {
+        "sha1": "e27dcb9c8bcaa77b78ff68c3f23abcf6867959eb",
+        "size": 530975885,
+        "url": "https://dl.google.com/android/repository/android-ndk-r25b-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-15",
+        "packager": "247b9f5163703bd3de0713afa4ec1d94bdf43573"
       }
     },
     {
