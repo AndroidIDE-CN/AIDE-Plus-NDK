@@ -80,6 +80,19 @@ if [[ -d $src/binutils ]]; then
 fi
 unset CC CXX AR RANLIB CFLAGS LDFLAGS
 if [[ -d $src/shaderc ]]; then
+  # Python 3 already performs universal newline translation. Its obsolete
+  # rU spelling was removed in Python 3.11, but old SPIRV-Tools still uses it.
+  if [[ -f $src/spirv-tools/utils/update_build_version.py ]]; then
+    sed -i "s/mode='rU'/mode='r'/g" "$src/spirv-tools/utils/update_build_version.py"
+  fi
+  # These glslang versions store an allocator reference that cannot be
+  # rebound. The unused setter attempts private copy assignment and fails
+  # with current Clang. Delete that exact invalid definition; any real
+  # caller will cause a build error rather than silently change semantics.
+  pool=$src/glslang/glslang/Include/PoolAlloc.h
+  if [[ -f $pool ]]; then
+    sed -i '/void setAllocator(TPoolAllocator\* a) { allocator = \*a; }/d' "$pool"
+  fi
   cmake -G Ninja -S "$src/shaderc" -B "$work/shader-build" \
     -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a \
     -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release \
