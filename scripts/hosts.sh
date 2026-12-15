@@ -45,6 +45,11 @@ for name in make yasm; do
     # Makefile.in. Refresh every generated input to avoid running maintainer
     # rules that require gnulib's intentionally omitted m4 files.
     find . -type f -name Makefile.in -exec touch {} +
+    # GNU Make 3.81's 2006 config.sub predates aarch64. Use the copy in
+    # the same NDK's pinned AOSP binutils sources, never a moving branch.
+    if [[ -f config/config.sub ]] && ! bash config/config.sub aarch64-linux-android >/dev/null 2>&1; then
+      cp "$src"/binutils/binutils-*/config.sub config/config.sub
+    fi
     config=()
     if [[ $name == make ]]; then
       # make 4.3 uses confstr(_CS_PATH) in its posix_spawn branch, absent on bionic.
@@ -52,7 +57,7 @@ for name in make yasm; do
       job=src/job.c
       if [[ ! -f $job ]]; then job=job.c; fi
       sed -i 's|default_shell = "/bin/sh"|default_shell = "/system/bin/sh"|' "$job"
-      export CFLAGS="$CFLAGS -fcommon -D__alloca=__builtin_alloca -D__stat=stat"
+      if [[ $job == job.c ]]; then export CFLAGS="$CFLAGS -fcommon -D__alloca=__builtin_alloca -D__stat=stat"; fi
     fi
     CC_FOR_BUILD=cc BUILD_CC=cc bash configure "${config[@]}" --host=aarch64-linux-android --build=x86_64-linux-gnu \
       --disable-nls --disable-dependency-tracking --disable-maintainer-mode --without-guile --disable-rpath --prefix=/system

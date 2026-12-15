@@ -13,7 +13,7 @@ TITLE = '[build-failure] NDK '
 def diagnostic(log):
     for line in log.splitlines():
         text = re.sub(r'\x1b\[[0-9;]*m|^\S+Z\s+', '', line).strip()
-        if re.search(r'\b(?:\w*Error|error|fatal):|CMake Error|undefined reference|ninja: error|##\[error\]', text):
+        if re.search(r'\b(?:\w*Error|error|ERROR|fatal):|CMake Error|undefined reference|ninja: error|##\[error\]', text):
             return text.replace('##[error]', '')[:400]
     return ''
 

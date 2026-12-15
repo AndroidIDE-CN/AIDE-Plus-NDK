@@ -125,9 +125,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GITHUB_REPOSITORY: ${{ github.repository }}
       ATTEMPTED_TAGS: ${{ needs.plan.outputs.tags }}
-    concurrency:
-      group: update-ndk-index
-      cancel-in-progress: false
+    # Concurrent dispatches must not evict an earlier pending failure record.
+    # update_index.sh re-reads main before retrying each fast-forward push.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: true}

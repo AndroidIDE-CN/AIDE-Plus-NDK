@@ -47,8 +47,14 @@ jobs:
             # LLVM_APPEND_VC_REV=OFF. The checkpoint intentionally omits
             # shallow Git metadata, so restore the empty dependency marker.
             if [[ -d .work/llvm-project ]]; then
-              mkdir -p .work/llvm-project/.git/logs
-              touch .work/llvm-project/.git/logs/HEAD
+              projects=(.work/llvm-project)
+              if jq -e '.components | length > 0' .work/lock.json; then
+                projects=(.work/llvm-project/{llvm,clang,lld})
+              fi
+              for project in "${projects[@]}"; do
+                mkdir -p "$project/.git/logs"
+                touch "$project/.git/logs/HEAD"
+              done
             fi
           else
             bash scripts/llvm.sh configure

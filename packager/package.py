@@ -133,6 +133,20 @@ def rename_host_dirs(root, old, new):
 
 
 def android_scripts(root):
+    init = root / 'build/core/init.mk'
+    if init.is_file() and 'import_abi_metadata.py' in init.read_text():
+        # r17 invoked a Python 2 generator unconditionally, even for C-only builds.
+        abis = json.loads((root / 'meta/abis.json').read_bytes())
+        groups = {'NDK_DEFAULT_ABIS': ('default', True), 'NDK_DEPRECATED_ABIS': ('deprecated', True),
+                  'NDK_KNOWN_DEVICE_ABI32S': ('bitness', 32), 'NDK_KNOWN_DEVICE_ABI64S': ('bitness', 64)}
+        lines = [key + ' := ' + ' '.join(sorted(a for a, meta in abis.items() if meta[field] == value))
+                 for key, (field, value) in groups.items()]
+        marker = ('$(eval $(subst %NEWLINE%,$(newline),$(shell $(HOST_PYTHON) \\\n'
+                  '    $(BUILD_PY)/import_abi_metadata.py $(NDK_ROOT)/meta/abis.json)))')
+        text = init.read_text()
+        if text.count(marker) != 1:
+            raise ValueError('unexpected legacy ABI import')
+        init.write_text(text.replace(marker, '\n'.join(lines)))
     for path in root.glob('build/cmake/*toolchain.cmake'):
         # Android-host CMake reports Android, not Linux, even when uname is Linux.
         text = path.read_text().replace('if(CMAKE_HOST_SYSTEM_NAME STREQUAL Linux)',
