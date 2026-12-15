@@ -43,6 +43,8 @@ def trim_desktop(root, prebuilt, shader):
     for folder, pattern in ((prebuilt.parent / 'lib', 'libpython*'), (shader, 'libc++.so*')):
         for path in folder.glob(pattern):
             path.unlink()
+    for path in (prebuilt.parent / 'lib').glob('libc++*.so*'):
+        path.unlink()
     renderscript = root / 'toolchains/renderscript/prebuilt/linux-x86_64'
     if renderscript.is_dir():
         remove_elfs(renderscript)
@@ -115,8 +117,8 @@ def symlink_alias(path, target):
 
 
 def rename_host_dirs(root, old, new):
-    for parent in ('toolchains/llvm/prebuilt', 'prebuilt', 'shader-tools'):
-        folder = root / parent
+    for folder in (root / 'toolchains/llvm/prebuilt', root / 'prebuilt', root / 'shader-tools',
+                   *root.glob('toolchains/*-4.9/prebuilt')):
         source, target = folder / old, folder / new
         if source.exists():
             if target.exists() or target.is_symlink():
@@ -131,10 +133,12 @@ def rename_host_dirs(root, old, new):
 
 
 def android_scripts(root):
-    common = root / 'build/tools/ndk_bin_common.sh'
-    if common.is_file():
-        text = common.read_text().replace('arm64) HOST_ARCH=arm64;;', 'arm64|aarch64) HOST_ARCH=aarch64;;')
-        common.write_text(text)
+    for common in (root / 'build/tools/ndk_bin_common.sh', root / 'build/ndk-build'):
+        if common.is_file():
+            text = common.read_text().replace('arm64) HOST_ARCH=arm64;;', 'arm64|aarch64) HOST_ARCH=aarch64;;')
+            if 'aarch64)' not in text:
+                text = text.replace('case $HOST_ARCH in', 'case $HOST_ARCH in\n    arm64|aarch64) HOST_ARCH=aarch64;;')
+            common.write_text(text)
     for path in (root / 'ndk-build', root / 'build/ndk-build', *root.glob('toolchains/llvm/prebuilt/linux-aarch64/bin/*-clang*')):
         if not path.is_file() or path.is_symlink():
             continue
@@ -156,15 +160,61 @@ def trim_shader_dependencies(folder, stubs):
                 subprocess.run(['patchelf', '--page-size', '16384', '--remove-needed', name, path], check=True)
 
 
-def audit_hosts(root, yasm=True, glslc=True):
+TRIPLES = {'aarch64-linux-android': 'aarch64-linux-android', 'arm-linux-androideabi': 'arm-linux-androideabi',
+           'i686-linux-android': 'x86', 'x86_64-linux-android': 'x86_64'}
+
+
+def install_binutils(root, tc, hosts, omitted):
+    """Mirror each upstream prefix and its unprefixed triple/bin entry points."""
+    prefix_dirs = []
+    for triple, directory in TRIPLES.items():
+        gcc = root / f'toolchains/{directory}-4.9/prebuilt/linux-x86_64'
+        for folder in (gcc, tc):
+            prefix = folder / 'bin' / (triple + '-')
+            if not Path(str(prefix) + 'as').is_file():
+                continue
+            prefix_dirs.append((folder, triple))
+            if folder == gcc:
+                if Path(str(prefix) + 'gcc').exists() and 'GCC host drivers' not in omitted:
+                    omitted.append('GCC host drivers')
+                for name in ('bin', 'libexec', 'lib/bfd-plugins'):
+                    location = gcc / name
+                    if location.is_dir() and not location.is_symlink():
+                        shutil.rmtree(location)
+                (gcc / 'bin').mkdir(exist_ok=True)
+            native = hosts / 'binutils'
+            if not (native / (triple + '-as')).is_file():
+                raise ValueError(f'missing AOSP binutils: {triple}')
+            for exe in native.glob(triple + '-*'):
+                name = exe.name[len(triple)+1:]
+                dest = folder / 'bin' / exe.name
+                dest.unlink(missing_ok=True)
+                if exe.is_symlink():
+                    dest.symlink_to(os.readlink(exe))
+                else:
+                    shutil.copy2(exe, dest)
+                short = folder / triple / 'bin' / name
+                short.parent.mkdir(parents=True, exist_ok=True)
+                symlink_alias(short, '../../bin/' + exe.name)
+    return prefix_dirs
+
+
+def api_stubs(root, tc):
+    unified = tc / 'sysroot/usr/lib/aarch64-linux-android/28'
+    return unified if unified.is_dir() else root / 'platforms/android-28/arch-arm64/usr/lib'
+
+
+def audit_hosts(root, yasm=True, glslc=True, major=30):
     tc = root / 'toolchains/llvm/prebuilt/linux-aarch64'
-    stubs = tc / 'sysroot/usr/lib/aarch64-linux-android/28'
+    stubs = api_stubs(root, tc)
     bundled = {p.name: p for p in (tc / 'lib').glob('liblldb.so*') if p.is_file()}
     # Files under these exact roots are target inputs, not host tools.
     targets = [tc / 'lib/clang', tc / 'sysroot', root / 'simpleperf/bin/android',
                root / 'platforms', root / 'sysroot', root / 'sources/cxx-stl']
     # These are deployed to the target ABI, never executed by the host.
     targets.extend(root / f'prebuilt/android-{abi}/gdbserver' for abi in ('arm', 'arm64', 'x86', 'x86_64', 'mips', 'mips64'))
+    for path in root.glob('toolchains/*/prebuilt/linux-aarch64/lib/gcc/*/4.9*'):
+        targets.extend(path.rglob('crt*.o'))
     audited = set()
     for path in sorted(root.rglob('*')):
         if any(path.is_relative_to(d) for d in targets):
@@ -174,7 +224,19 @@ def audit_hosts(root, yasm=True, glslc=True):
                 raise ValueError(f'Invalid host alias: {path}')
         elif path.is_file() and audit_file(path, stubs=stubs, bundled=bundled):
             audited.add(path.resolve())
-    required = [tc / 'bin/clang', tc / 'bin/ld.lld', tc / 'bin/lldb', root / 'prebuilt/linux-aarch64/bin/make']
+    required = [tc / 'bin/clang', root / 'prebuilt/linux-aarch64/bin/make']
+    if major >= 18:
+        required.append(tc / 'bin/ld.lld')
+    if major >= 22:
+        required.append(tc / 'bin/lldb')
+    if major <= 23:
+        for triple, directory in TRIPLES.items():
+            folders = [tc] if major >= 19 else []
+            if major <= 22:
+                folders.append(root / f'toolchains/{directory}-4.9/prebuilt/linux-aarch64')
+            for folder in folders:
+                for tool in (['as'] if major == 23 else ['as', 'ld', 'ld.gold', 'ld.bfd', 'ar', 'strip']):
+                    required.append(folder / 'bin' / (triple + '-' + tool))
     if yasm:
         required.append(root / 'prebuilt/linux-aarch64/bin/yasm')
     if glslc:
@@ -201,6 +263,7 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
     yasm = (root / 'prebuilt' / host / 'bin/yasm').is_file()
     glslc = (root / 'shader-tools' / host / 'glslc').is_file()
     omitted = []
+    ndk_major = int(pkg_version.split('.')[0])
     if arch == 'arm64':
         rename_host_dirs(root, 'linux-arm64', 'linux-aarch64')
     else:
@@ -219,19 +282,26 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         if any(lock.get(k) != v for k, v in expected.items()):
             raise ValueError('LLVM build does not match the verified NDK manifest')
         major = lock['version'].split('.', 1)[0]
-        remove_elfs(toolchain / 'bin')
-        copy_files(llvm_bin, toolchain / 'bin')
         host_root = extract_hosts(hosts, stage)
         prebuilt = root / 'prebuilt/linux-x86_64/bin'
         shader = root / 'shader-tools/linux-x86_64'
         omitted = trim_desktop(root, prebuilt, shader)
+        if ndk_major <= 21:
+            omitted += ['host LLDB', 'clang-tools-extra', 'sancov', 'sanstats', 'non-rebuilt desktop helper tools']
+        # Save the upstream prefixes before removing the desktop ELFs.
+        legacy = [p for p in (toolchain / 'bin').glob('*-as') if p.name[:-3] in TRIPLES]
+        for path in (toolchain / 'bin').iterdir():
+            if path not in legacy and not path.is_symlink() and path.is_file() and is_elf(path):
+                path.unlink()
+        copy_files(llvm_bin, toolchain / 'bin')
+        install_binutils(root, toolchain, host_root, omitted)
         remove_elfs(prebuilt)
         copy_files(host_root / 'bin', prebuilt)
         remove_elfs(shader)
         (prebuilt.parent / 'lib/libyasm.a').unlink(missing_ok=True)
         if glslc:
             copy_files(host_root / 'shaders', shader)
-            trim_shader_dependencies(shader, toolchain / 'sysroot/usr/lib/aarch64-linux-android/28')
+            trim_shader_dependencies(shader, api_stubs(root, toolchain))
         if (host_root / 'bin/yasm').exists():
             shutil.copy2(host_root / 'bin/yasm', toolchain / 'bin/yasm')
         versioned_clang = toolchain / 'bin' / f'clang-{major}'
@@ -256,6 +326,8 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         if not resources.is_dir():
             resources = toolchain / 'lib64/clang'
         resource_copy = stage / 'clang-resources'
+        if (toolchain / 'lib/gcc').is_dir():
+            shutil.move(toolchain / 'lib/gcc', stage / 'gcc-targets')
         if resources.exists():
             shutil.move(resources, resource_copy)
         for name in ('lib', 'lib64', 'musl', 'python3'):
@@ -268,6 +340,8 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
             (toolchain / 'lib').mkdir()
             shutil.move(resource_copy, toolchain / 'lib/clang')
         copy_files(Path(llvm) / 'lib', toolchain / 'lib')
+        if (stage / 'gcc-targets').exists():
+            shutil.move(stage / 'gcc-targets', toolchain / 'lib/gcc')
         for obsolete in ('simpleperf/bin/linux', 'simpleperf/bin/windows', 'simpleperf/bin/darwin'):
             if (root / obsolete).is_dir():
                 shutil.rmtree(root / obsolete)
@@ -292,9 +366,11 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
             'linux-x86_64 is a compatibility symlink to linux-aarch64 for NDK scripts.\n')
         rename_host_dirs(root, 'linux-x86_64', 'linux-aarch64')
     android_scripts(root)
-    audit_hosts(root, yasm, glslc)
+    audit_hosts(root, yasm, glslc, ndk_major)
     layout = {'host': 'linux-aarch64', 'aliases': ['linux-arm64', 'linux-x86_64'],
               'lld': (root / 'toolchains/llvm/prebuilt/linux-aarch64/bin/ld.lld').is_file(),
+              'binutils': [p.relative_to(root).as_posix()[:-2] for p in sorted(root.glob('toolchains/*/prebuilt/linux-aarch64/bin/*-as'))
+                           if p.name[:-3] in TRIPLES],
               'sysroots': [p for p in ('sysroot', 'platforms', 'toolchains/llvm/prebuilt/linux-aarch64/sysroot')
                            if (root / p).is_dir()]}
     (root / 'aide-package.json').write_text(json.dumps(dict(tag=tag, version=pkg_version, omitted=omitted,

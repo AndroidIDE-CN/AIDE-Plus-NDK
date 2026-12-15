@@ -50,15 +50,25 @@ def legacy_patches(android):
 
 def resolve(version, info, manifest, legacy_metadata=None):
     projects = {p.get('name'): p.get('revision') for p in ET.fromstring(manifest).findall('project')}
-    if 'toolchain/llvm-project' not in projects:
-        raise ValueError('Pre-monorepo LLVM manifest requires the split AOSP build')
-    project, android = (projects['toolchain/' + k] for k in ('llvm-project', 'llvm_android'))
+    split = 'toolchain/llvm-project' not in projects
+    project = projects.get('toolchain/llvm' if split else 'toolchain/llvm-project', '')
+    android = projects.get('toolchain/llvm_android', '')
     if not all(re.fullmatch(HEX, rev) for rev in (project, android)):
         raise ValueError('Unpinned manifest')
     base = re.search(r'Base revision: \[(' + HEX + r')\]', info)
     rev = re.search(r'based on (r\d+[a-z]?\d*)\b', version)
     if not rev or not re.fullmatch(r'\d+\.\d+\.\d+', version.splitlines()[0]):
         raise ValueError('Missing Clang version')
+    major = int(version.split('.')[0])
+    if major <= 9:
+        if split != (major < 9):
+            raise ValueError('Unexpected legacy LLVM manifest layout')
+        components = {name: projects.get('toolchain/' + name, '') for name in ('llvm', 'clang', 'lld')} if split else {}
+        if not all(re.fullmatch(HEX, sha) for sha in components.values()):
+            raise ValueError('Unpinned split LLVM project')
+        # Before PATCHES.json these exact AOSP trees contain the Android changes.
+        return dict(project=project, android=android, revision=rev[1], version=version.splitlines()[0],
+                    components=components, patches=[])
     if not info and version.split('.')[0] in ('11', '12'):
         if legacy_metadata is None:
             legacy_metadata = legacy_patches(android)
@@ -171,8 +181,17 @@ def llvm():
     else:
         checks.append(('_patch_level', lock['version'].split('.')[2]))
     for key, value in checks:
+        if 'components' in lock:
+            key = key.lstrip('_')
         if not re.search(rf'''(?m)^{key}\s*=\s*['"]{re.escape(value)}['"]''', version_file):
             raise ValueError(f'NDK metadata and llvm_android disagree on {key}')
+    if lock.get('components'):
+        for name, sha in lock['components'].items():
+            checkout('toolchain/' + name, sha, tree / name)
+        return
+    if 'components' in lock:
+        checkout('toolchain/llvm-project', lock['project'], tree)
+        return
     patches = scripts / 'patches'
     names = ordered(lock, json.loads((patches / 'PATCHES.json').read_bytes()))
     checkout('toolchain/llvm-project', lock['project'], tree)
@@ -182,18 +201,22 @@ def llvm():
 
 
 def make_source(version):
-    if version != 'GNU Make 4.3':
+    hashes = {'3.81': '16b77de9f013bcd536b7bc1efbe314223aedfe250f9063e33cbb4dfd347215a2',
+              '4.2.1': 'e40b8f018c1da64edd1cc9a6fce5fa63b2e707e404e20cad91fbae337c98a5b7',
+              '4.3': 'e05fdde47c5f7ca45cb697e973894ff4f5d79e13b750ed57d7b66d8defc78e19'}
+    number = version.removeprefix('GNU Make ')
+    if number not in hashes or version != 'GNU Make ' + number:
         raise ValueError('Unpinned GNU make: ' + version)
-    sha = 'e05fdde47c5f7ca45cb697e973894ff4f5d79e13b750ed57d7b66d8defc78e19'
-    url = 'https://ftp.gnu.org/gnu/make/make-4.3.tar.gz'
-    archive = WORK / 'make-4.3.tar.gz'
+    sha = hashes[number]
+    archive = WORK / f'make-{number}.tar.gz'
+    url = 'https://ftp.gnu.org/gnu/make/' + archive.name
     with urllib.request.urlopen(url, timeout=120) as stream:
         archive.write_bytes(stream.read())
     if hashlib.sha256(archive.read_bytes()).hexdigest() != sha:
         raise ValueError('Wrong GNU make SHA-256')
     with tarfile.open(archive) as tar:
         tar.extractall(WORK / 'src', filter='data')
-    (WORK / 'src/make-4.3').rename(WORK / 'src/make')
+    (WORK / 'src' / f'make-{number}').rename(WORK / 'src/make')
     return dict(url=url, sha256=sha)
 
 
@@ -203,13 +226,16 @@ def hosts(tag):
     version = (WORK / 'hosts/versions/make').read_text().strip()
     projects = ['toolchain/make'] if version == 'GNU Make 4.3.90' else []
     with zipfile.ZipFile(path) as z:
+        if any(n.endswith('/bin/aarch64-linux-android-as') for n in z.namelist()):
+            projects.append('toolchain/binutils')
         if any(n.endswith('/bin/yasm') for n in z.namelist()):
             projects.append('toolchain/yasm')
         if any(n.endswith('/glslc') for n in z.namelist()):
             projects.extend('platform/external/shaderc/' + name for name in ('shaderc', 'spirv-headers', 'spirv-tools', 'glslang'))
-    # r22b reports ndk-r22 for the shader tools and shares r22's make/yasm.
-    host_tag = 'r22' if tag == 'r22b' else tag
+    # AOSP did not publish separate tags for these two package hotfixes.
+    host_tag = {'r17c': 'r17b', 'r22b': 'r22'}.get(tag, tag)
     revs = {name: checkout(name, 'refs/tags/ndk-' + host_tag, WORK / 'src' / name.split('/')[-1]) for name in projects}
+    revs['ndkTag'] = 'ndk-' + host_tag
     if 'toolchain/make' not in revs:
         revs['gnu/make'] = make_source(version)
     (WORK / 'host-revisions.json').write_text(json.dumps(revs, indent=2) + '\n')

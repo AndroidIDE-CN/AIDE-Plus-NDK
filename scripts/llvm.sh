@@ -11,7 +11,10 @@ result=$work/llvm
 projects='clang;lld;clang-tools-extra;lldb'
 if [[ -f $work/lock.json ]]; then
   major=$(jq -r '.version | split(".")[0]' "$work/lock.json")
-  if ((major >= 14)) && [[ $TAG != r24 ]]; then projects+=';bolt'; fi
+  if ((major <= 9)); then
+    projects=clang
+    if ((major >= 7)); then projects+=';lld'; fi
+  elif ((major >= 14)) && [[ $TAG != r24 ]]; then projects+=';bolt'; fi
 fi
 common=(-G Ninja -S "$src/llvm" -DCMAKE_BUILD_TYPE=Release
   -DLLVM_ENABLE_PROJECTS="$projects" -DLLVM_TARGETS_TO_BUILD='AArch64;ARM;X86;RISCV'
@@ -31,7 +34,7 @@ case $1 in
       # Old LLVM relied on a transitive include removed from current libstdc++.
       sed -i '1i#include <cstdint>' "$src/llvm/include/llvm/Support/Signals.h"
     fi
-    if ((major <= 17)); then
+    if ((major >= 11 && major <= 17)); then
       # Bionic overloads open. Preserve the optional mode argument in every
       # LLDB Host source file; older revisions also use it from PipePosix and
       # ProcessLauncherPosixFork, not only the three common call sites.
@@ -77,9 +80,17 @@ PY
                -e 's/createOrDie({{ClIgnorelist}}/createOrDie({std::string(ClIgnorelist)}/' "$sancov"
       fi
     fi
+    if ((major <= 9)); then
+      common+=(-DLLVM_TARGETS_TO_BUILD='AArch64;ARM;X86' -DCMAKE_CXX_STANDARD=14)
+      if ((major <= 8)); then
+        common+=(-DLLVM_EXTERNAL_CLANG_SOURCE_DIR="$src/clang" -DLLVM_TOOL_CLANG_BUILD=ON)
+        if ((major >= 7)); then common+=(-DLLVM_EXTERNAL_LLD_SOURCE_DIR="$src/lld" -DLLVM_TOOL_LLD_BUILD=ON); fi
+      fi
+    fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
       -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DLLVM_ENABLE_ZLIB=OFF
-    generators=(llvm-tblgen clang-tblgen lldb-tblgen llvm-config)
+    generators=(llvm-tblgen clang-tblgen llvm-config)
+    if ((major >= 11)); then generators+=(lldb-tblgen); fi
     ninja -C "$native" -t targets all > "$work/targets.txt"
     for tool in clang-pseudo-gen clang-tidy-confusable-chars-gen llvm-min-tblgen; do
       if grep -q "^$tool:" "$work/targets.txt"; then generators+=("$tool"); fi
@@ -87,13 +98,21 @@ PY
     ninja -j4 -C "$native" "${generators[@]}"
     version=$(jq -r .version "$work/lock.json")
     flags="-O2 -DNDEBUG -ffile-prefix-map=$PWD=/aide"
+    linker=lld
+    runtime=compiler-rt
+    if ((major <= 11)); then runtime=libgcc; fi
+    if ((major <= 9)); then
+      linker=ld
+      common+=(-DLLVM_TABLEGEN="$native/bin/llvm-tblgen" -DCLANG_TABLEGEN="$native/bin/clang-tblgen"
+        -DLLVM_CONFIG_PATH="$native/bin/llvm-config" -DCLANG_VERSION_PATCHLEVEL="${version##*.}")
+    fi
     cmake "${common[@]}" -B "$cross" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
       '-DCROSS_TOOLCHAIN_FLAGS_LLVM_NATIVE=-DLLDB_ENABLE_LUA=OFF;-DLLDB_ENABLE_PYTHON=OFF;-DLLDB_ENABLE_SWIG=OFF' \
       -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
       -DLLVM_NATIVE_TOOL_DIR="$native/bin" -DLLVM_HOST_TRIPLE=aarch64-linux-android \
       -DLLVM_DEFAULT_TARGET_TRIPLE=aarch64-linux-android28 -DLLVM_ENABLE_ZLIB=FORCE_ON \
       -DLLVM_VERSION_PATCH="${version##*.}" -DLLVM_VERSION_SUFFIX='' -DCLANG_VENDOR="Android ($(jq -r .revision "$work/lock.json")) " \
-      -DCLANG_DEFAULT_LINKER=lld -DCLANG_DEFAULT_CXX_STDLIB=libc++ -DCLANG_DEFAULT_RTLIB=compiler-rt \
+      -DCLANG_DEFAULT_LINKER="$linker" -DCLANG_DEFAULT_CXX_STDLIB=libc++ -DCLANG_DEFAULT_RTLIB="$runtime" \
       -DCMAKE_C_FLAGS_RELEASE="$flags" -DCMAKE_CXX_FLAGS_RELEASE="$flags" \
       -DCMAKE_EXE_LINKER_FLAGS='-Wl,-z,max-page-size=16384 -Wl,--gc-sections -pie' \
       -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN/../lib' \
@@ -108,6 +127,10 @@ PY
     if ((major >= 17)); then targets+=(llvm-ifs llvm-ml); fi
     if ((major >= 18)); then targets+=(clang-scan-deps); fi
     if ((major >= 23)); then targets+=(clang-apply-replacements lldb-dap llvm-profgen); fi
+    if ((major <= 9)); then
+      targets=(clang llvm-ar llvm-nm llvm-readobj llvm-symbolizer llvm-as llvm-dis llvm-link llvm-cov llvm-profdata)
+      if ((major >= 7)); then targets+=(lld llvm-objcopy); fi
+    fi
     # End cleanly before the runner deadline. Only a time limit may be resumed.
     status=0
     timeout --signal=INT --kill-after=90 245m ninja -j4 -C "$cross" "${targets[@]}" || status=$?
@@ -118,11 +141,14 @@ PY
     if ((status != 0)); then exit "$status"; fi
     mkdir -p "$result/bin" "$result/lib"
     # The LLDB driver links the API DSO even in a static-LLVM build.
-    "$bin/llvm-strip" --strip-unneeded "$cross/lib/liblldb.so" -o "$result/lib/liblldb.so"
-    soname=$(patchelf --print-soname "$result/lib/liblldb.so")
-    if [[ $soname != liblldb.so ]]; then
-      [[ $soname =~ ^liblldb\.so\.[0-9.]+$ ]]
-      ln -s liblldb.so "$result/lib/$soname"
+    soname=none
+    if ((major >= 11)); then
+      "$bin/llvm-strip" --strip-unneeded "$cross/lib/liblldb.so" -o "$result/lib/liblldb.so"
+      soname=$(patchelf --print-soname "$result/lib/liblldb.so")
+      if [[ $soname != liblldb.so ]]; then
+        [[ $soname =~ ^liblldb\.so\.[0-9.]+$ ]]
+        ln -s liblldb.so "$result/lib/$soname"
+      fi
     fi
     for name in "${targets[@]}"; do
       "$bin/llvm-strip" --strip-unneeded "$cross/bin/$name" -o "$result/bin/$name"

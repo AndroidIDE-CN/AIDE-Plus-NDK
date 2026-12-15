@@ -30,8 +30,8 @@ export CFLAGS="-O2 -fPIE -ffile-prefix-map=$PWD=/aide -Wno-error=implicit-functi
 export LDFLAGS='-pie -Wl,-z,max-page-size=16384'
 for name in make yasm; do
   [[ -d $src/$name ]] || continue
-  if [[ $name == make && -f $work/make-4.3.tar.gz ]]; then
-    cp "$work/make-4.3.tar.gz" "$out/sources/"
+  if [[ $name == make ]] && compgen -G "$work/make-*.tar.gz" >/dev/null; then
+    cp "$work"/make-*.tar.gz "$out/sources/"
   else
     git -C "$src/$name" archive --prefix="$name/" HEAD | gzip -n > "$out/sources/$name.tar.gz"
   fi
@@ -49,12 +49,16 @@ for name in make yasm; do
     if [[ $name == make ]]; then
       # make 4.3 uses confstr(_CS_PATH) in its posix_spawn branch, absent on bionic.
       config+=(--disable-posix-spawn)
-      sed -i 's|default_shell = "/bin/sh"|default_shell = "/system/bin/sh"|' src/job.c
+      job=src/job.c
+      if [[ ! -f $job ]]; then job=job.c; fi
+      sed -i 's|default_shell = "/bin/sh"|default_shell = "/system/bin/sh"|' "$job"
+      export CFLAGS="$CFLAGS -fcommon -D__alloca=__builtin_alloca -D__stat=stat"
     fi
     CC_FOR_BUILD=cc BUILD_CC=cc bash configure "${config[@]}" --host=aarch64-linux-android --build=x86_64-linux-gnu \
       --disable-nls --disable-dependency-tracking --disable-maintainer-mode --without-guile --disable-rpath --prefix=/system
     if [[ $name == make ]]; then
-      make -j4 -C lib
+      if [[ -f lib/Makefile ]]; then make -j4 -C lib; fi
+      if [[ -f glob/Makefile ]]; then make -j4 -C glob; fi
       # maintMakefile adds GCC-only diagnostics even with maintainer mode off.
       make -j4 make MAKE_CFLAGS= MAKE_MAINTAINER_MODE=
       "$STRIP" -o "$out/bin/make" make
@@ -66,6 +70,9 @@ for name in make yasm; do
     fi
   )
 done
+if [[ -d $src/binutils ]]; then
+  bash scripts/binutils.sh "$base" "$src/binutils" "$out"
+fi
 unset CC CXX AR RANLIB CFLAGS LDFLAGS
 if [[ -d $src/shaderc ]]; then
   cmake -G Ninja -S "$src/shaderc" -B "$work/shader-build" \
@@ -75,8 +82,12 @@ if [[ -d $src/shaderc ]]; then
     -DSHADERC_SKIP_TESTS=ON -DSHADERC_SKIP_EXAMPLES=ON -DSHADERC_SKIP_COPYRIGHT_CHECK=ON \
     -DSPIRV_SKIP_TESTS=ON -DSHADERC_ENABLE_WGSL_OUTPUT=OFF -DENABLE_GLSLANG_BINARIES=OFF \
     -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$PWD=/aide" -DCMAKE_EXE_LINKER_FLAGS='-pie -Wl,--as-needed -Wl,-z,max-page-size=16384'
-  ninja -C "$work/shader-build" -j4 glslc_exe spirv-as spirv-dis spirv-val spirv-opt spirv-cfg spirv-link spirv-reduce
-  for exe in glslc spirv-{as,dis,val,opt,cfg,link,reduce}; do
+  shader_targets=(glslc_exe)
+  for exe in spirv-{as,dis,val,opt,cfg,link,reduce}; do
+    if [[ -f $base/shader-tools/linux-x86_64/$exe ]]; then shader_targets+=("$exe"); fi
+  done
+  ninja -C "$work/shader-build" -j4 "${shader_targets[@]}"
+  for exe in glslc "${shader_targets[@]:1}"; do
     file=$(find "$work/shader-build" -type f -name "$exe" -print -quit)
     "$STRIP" --strip-unneeded "$file" -o "$out/shaders/$exe"
   done

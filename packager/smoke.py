@@ -24,7 +24,7 @@ def smoke(archive, cmake):
             if not re.fullmatch(r'android-ndk-r\d+[a-z]?(?:-(?:beta|rc)\d+)?', root):
                 raise ValueError('unexpected NDK root')
             package.extractall(extracted, filter='data')
-        target = 'aarch64-linux-android28'
+        major = int(re.match(r'android-ndk-r(\d+)', root)[1])
         script = f'''set -eu
 export PATH=/cmake/bin:/system/bin:$PATH TMPDIR=/tmp
 cd /tmp
@@ -35,12 +35,43 @@ SHADERS="$NDK/shader-tools/linux-aarch64"
 "$LLVM/clang" --version > clang.txt
 cat clang.txt
 grep -F "clang version $(head -1 "$LLVM/../AndroidVersion.txt")" clang.txt
-"$LLVM/ld.lld" --version
-"$LLVM/lldb" --version
+if [ {major} -ge 18 ]; then "$LLVM/ld.lld" --version; fi
+if [ {major} -ge 22 ]; then "$LLVM/lldb" --version; fi
 printf '#include <stdio.h>\\nint main(void) {{ puts("clang-link-run-ok"); }}\\n' > /tmp/hello.c
-"$LLVM/clang" --target={target} -v -fuse-ld=lld -pie /tmp/hello.c -o /tmp/hello 2>link.log || {{ cat link.log; exit 1; }}
-grep -F ld.lld link.log
-/tmp/hello
+GNU="$LLVM"
+if [ {major} -le 18 ]; then GNU="$NDK/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin"; fi
+if [ {major} -le 23 ]; then
+  printf '.text\\n.globl smoke_asm\\nsmoke_asm: ret\\n' > smoke.s
+  "$GNU/aarch64-linux-android-as" -o smoke.o smoke.s
+  test -s smoke.o
+fi
+set -- --target=aarch64-linux-android28 -v -pie /tmp/hello.c -o /tmp/hello
+if [ {major} -le 18 ]; then
+  set -- "$@" --gcc-toolchain="$GNU/.." -isystem "$NDK/sysroot/usr/include/aarch64-linux-android" \\
+    -isystem "$NDK/sysroot/usr/include" --sysroot="$NDK/platforms/android-28/arch-arm64"
+fi
+if [ {major} -le 21 ]; then
+  set -- "$@" -B"$GNU/../aarch64-linux-android/bin"
+  linkers='default bfd gold'
+elif [ {major} -eq 22 ]; then
+  linkers='lld bfd gold'
+else
+  linkers=lld
+fi
+for ld in $linkers; do
+  flag=
+  if [ "$ld" != default ]; then flag="-fuse-ld=$ld"; fi
+  "$LLVM/clang" "$@" $flag -Wl,-v >link.log 2>&1 || {{ cat link.log; exit 1; }}
+  cat link.log
+  case $ld in
+    lld) grep -F ld.lld link.log ;;
+    bfd) grep -F 'GNU ld' link.log ;;
+    gold) grep -F 'GNU gold' link.log ;;
+    default) grep -E 'GNU (ld|gold)' link.log ;;
+  esac
+  test "$(/tmp/hello)" = clang-link-run-ok
+  echo "clang-link-run-ok $ld"
+done
 for tool in "$PREBUILT/make" "$PREBUILT/yasm" "$SHADERS/glslc"; do
   ref="$NDK/sources/aide-plus-host-tools/versions/${{tool##*/}}"
   if [ "$tool" != "$PREBUILT/make" ] && ! test -e "$tool" && ! test -f "$ref"; then continue; fi
@@ -76,9 +107,10 @@ EOF
 cat > /tmp/ndk-smoke/Application.mk <<'EOF'
 APP_ABI := arm64-v8a
 APP_PLATFORM := android-28
+NDK_TOOLCHAIN_VERSION := clang
 EOF
 "$NDK/ndk-build" NDK_PROJECT_PATH=/tmp/ndk-smoke APP_BUILD_SCRIPT=/tmp/ndk-smoke/jni/Android.mk \\
-  NDK_APPLICATION_MK=/tmp/ndk-smoke/Application.mk -j2
+  NDK_APPLICATION_MK=/tmp/ndk-smoke/Application.mk V=1 -j2
 test -s /tmp/ndk-smoke/libs/arm64-v8a/libsmoke.so
 cat > /tmp/ndk-smoke/CMakeLists.txt <<'EOF'
 cmake_minimum_required(VERSION 3.10)

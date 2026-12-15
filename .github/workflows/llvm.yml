@@ -59,7 +59,7 @@ jobs:
       - run: |
           if [[ $STAGE == final ]]; then
             cmp .work/llvm/lock.json .work/lock.json
-            test -s .work/llvm/lib/liblldb.so
+            if ! jq -e 'has("components")' .work/lock.json; then test -s .work/llvm/lib/liblldb.so; fi
           fi
           bash scripts/llvm.sh checkpoint
       - if: inputs.stage == 'final' && steps.cache.outputs.cache-hit != 'true'
