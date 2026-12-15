@@ -46,11 +46,15 @@ def audit_output(path, output, min_api=28, bundled=()):
             'type': kind.group(1), 'interpreter': interp.group(1).strip() if interp else None}
 
 
-def symbols(output, imports):
+def symbols(output, imports, include_weak=True):
     names = set()
     for line in output.splitlines():
         fields = line.split()
         if len(fields) < 8 or not fields[0].endswith(':') or fields[4] not in ('GLOBAL', 'WEAK'):
+            continue
+        # Undefined weak functions are optional runtime capabilities. Bionic
+        # resolves them to null when the device API does not provide them.
+        if imports and not include_weak and fields[4] == 'WEAK':
             continue
         if (fields[6] == 'UND') != imports:
             continue
@@ -83,7 +87,7 @@ def audit_file(path, readelf='readelf', min_api=28, stubs=None, bundled=None):
                                      env=dict(os.environ, LC_ALL='C'))
     result = audit_output(path, output, min_api, bundled)
     if stubs is not None:
-        unresolved = symbols(output, True)
+        unresolved = symbols(output, True, include_weak=False)
         for name in result['needed']:
             unresolved.difference_update(exports(bundled.get(name, stubs / name), readelf))
         if unresolved:

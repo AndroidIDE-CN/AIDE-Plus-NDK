@@ -64,6 +64,10 @@ class ElfTests(unittest.TestCase):
         self.assertNotIn('read@LIBC_Q', offered)
         weak = '3: 0 0 NOTYPE WEAK DEFAULT UND _ZTHN4llvm8parallel11threadIndexE\n'
         self.assertEqual(symbols(weak + '4: 0 0 FUNC WEAK DEFAULT UND read@LIBC_Q', True), {'read@LIBC_Q'})
+        optional_api = '5: 0 0 NOTYPE WEAK DEFAULT UND memfd_create'
+        required_api = '6: 0 0 FUNC GLOBAL DEFAULT UND read@LIBC'
+        self.assertEqual(symbols(optional_api, True, include_weak=False), set())
+        self.assertEqual(symbols(required_api, True, include_weak=False), {'read@LIBC'})
 
     def test_lldb_needs_library_and_runpath(self):
         text = self.output() + '(NEEDED) Shared library: [liblldb.so]\n'

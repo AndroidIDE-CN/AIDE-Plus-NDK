@@ -82,6 +82,8 @@ The manifest pins split LLVM/Clang/LLD trees for r17–20 and the monorepo for r
 
 New archives record `layout` and `omitted` in `aide-package.json` and the sidecar. Custom builds omit host GCC, GDB, Python, desktop simpleperf and RenderScript compilers. Early minimal LLVM builds omit host LLDB and clang-tools-extra. When legacy glslang has no root LICENSE, the package keeps its source archive and the full text of source files carrying copyright notices. Debug scripts requiring Python may not work. For r17 the ABI table is generated from `meta/abis.json` at package time. Smoke sets APP_PLATFORM, NDK_DEBUG, NDK_PROJECT_PATH=null and explicit output directories. Some releases still use Python to infer platforms from project.properties, read minSdkVersion or debuggable from AndroidManifest.xml, or generate compile_commands.json. Supply a compatible `NDK_HOST_PYTHON` for those paths.
 
+The Android API ELF check requires strong undefined imports to be provided by API 28. Undefined weak imports represent optional runtime capabilities that bionic resolves to null when unavailable; older Clang weakly references API 30 memfd_create for CPU feature detection, so this must not be mistaken for an API 28 incompatibility.
+
 Legacy `sources/third_party/vulkan/src/build-android/jniLibs/<ABI>/libVkLayer_*.so` files are application target Vulkan validation layers. Their official bytes remain intact and do not use the host API 28 audit. This exemption covers only layer libraries under the four target ABI directories; other programs in the Vulkan tree still receive the full host audit.
 
 ## Development

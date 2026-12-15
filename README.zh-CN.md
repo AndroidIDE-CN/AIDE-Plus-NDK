@@ -82,6 +82,8 @@ r17–r20 从各自清单中独立锁定 LLVM、Clang、LLD，r21 使用清单�
 
 新包 `aide-package.json` 和旁置 JSON 记录 `layout`、`omitted`。自建包不带宿主 GCC、GDB、Python、桌面 simpleperf 或 RenderScript 编译器，早期精简 LLVM 也不带宿主 LLDB 和 clang-tools-extra。旧版 glslang 没有根级 LICENSE 时，包内保留该版本源码归档及带版权声明的源码全文。需要 Python 的调试脚本不保证可用。r17 的 ABI 表在打包时由原包 `meta/abis.json` 生成。冒烟指定 APP_PLATFORM、NDK_DEBUG、NDK_PROJECT_PATH=null 和输出目录。部分版本从 project.properties 推导平台、解析 AndroidManifest.xml 的 minSdkVersion 或 debuggable、生成 compile_commands.json 时仍调用 Python，使用这些功能须按该版脚本提供兼容的 `NDK_HOST_PYTHON`。
 
+ELF 的 Android API 检查只要求强未定义导入能由 API 28 提供。未定义弱导入是可选运行时能力，bionic 缺少时解析为 null；旧版 Clang 为 CPU 特性检测弱引用 API 30 才有的 memfd_create，故不应误判为 API 28 不兼容。
+
 旧包 `sources/third_party/vulkan/src/build-android/jniLibs/<ABI>/libVkLayer_*.so` 是应用目标端的 Vulkan 校验层，保留官方字节，不按宿主工具的 API 28 规则判定。豁免仅覆盖这四个目标 ABI 下的校验层库；同目录之外的程序仍执行完整宿主审计。
 
 ## 开发
