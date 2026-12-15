@@ -108,6 +108,9 @@ class LegacyTests(unittest.TestCase):
         (hosts / 'binutils').mkdir(parents=True)
         for folder in (gcc, self.tc):
             (folder / 'bin' / (triple + '-as')).write_bytes(b'desktop')
+            duplicate = folder / triple / 'lib64/libc++.so.1'
+            duplicate.parent.mkdir(parents=True)
+            duplicate.write_bytes(b'desktop')
         (gcc / 'bin' / (triple + '-gcc')).touch()
         desktop = gcc / 'lib/lib64/libc++.so.1'
         desktop.parent.mkdir(parents=True)
@@ -126,6 +129,7 @@ class LegacyTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b'target archive')
         rename_host_dirs(self.root, 'linux-x86_64', 'linux-aarch64')
         for folder in (gcc, self.tc):
+            self.assertFalse((folder / triple / 'lib64/libc++.so.1').exists())
             self.assertEqual((folder / triple / 'bin/ld').read_bytes(), b'bionic')
             self.assertEqual((folder / 'bin' / (triple + '-as')).read_bytes(), b'bionic')
             self.assertEqual(folder.resolve().name, 'linux-aarch64')

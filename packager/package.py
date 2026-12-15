@@ -239,6 +239,12 @@ def install_binutils(root, tc, hosts, omitted):
                 if 'desktop GNU C++ runtime and plugins' not in omitted:
                     omitted.append('desktop GNU C++ runtime and plugins')
                 (gcc / 'bin').mkdir(exist_ok=True)
+            # r22 also duplicates desktop C++ libraries beside each target's
+            # bin aliases. Target libraries live in sysroot, not here.
+            desktop_libs = folder / triple / 'lib64'
+            for pattern in ('libc++.so*', 'libc++abi.so*'):
+                for library in desktop_libs.glob(pattern):
+                    library.unlink()
             native = hosts / 'binutils'
             if not (native / (triple + '-as')).is_file():
                 raise ValueError(f'missing AOSP binutils: {triple}')
