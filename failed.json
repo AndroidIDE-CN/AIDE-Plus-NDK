@@ -7,11 +7,11 @@
     "status": "manual"
   },
   "r18b": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:23:34+00:00",
-    "reason": "package (r18b) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522945759/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:44:00+00:00",
+    "reason": "package (r18b) / assemble: ValueError: .work/assemble/r18b/android-ndk-r18b/sources/third_party/vulkan/src/build-android/jniLibs/mips/libVkLayer_core_validation.so: expected 64-bit AArch64 ELF",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49531875155/attempts/1",
+    "status": "manual"
   },
   "r19c": {
     "attempts": 4,
