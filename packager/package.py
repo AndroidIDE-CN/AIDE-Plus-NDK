@@ -133,6 +133,13 @@ def rename_host_dirs(root, old, new):
 
 
 def android_scripts(root):
+    for path in root.glob('build/cmake/*toolchain.cmake'):
+        # Android-host CMake reports Android, not Linux, even when uname is Linux.
+        text = path.read_text().replace('if(CMAKE_HOST_SYSTEM_NAME STREQUAL Linux)',
+                                        'if(CMAKE_HOST_SYSTEM_NAME STREQUAL Android)\n'
+                                        '  set(ANDROID_HOST_TAG linux-aarch64)\n'
+                                        'elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL Linux)')
+        path.write_text(text)
     for common in (root / 'build/tools/ndk_bin_common.sh', root / 'build/ndk-build'):
         if common.is_file():
             text = common.read_text().replace('arm64) HOST_ARCH=arm64;;', 'arm64|aarch64) HOST_ARCH=aarch64;;')

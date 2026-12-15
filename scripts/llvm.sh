@@ -81,7 +81,8 @@ PY
       fi
     fi
     if ((major <= 9)); then
-      common+=(-DLLVM_TARGETS_TO_BUILD='AArch64;ARM;X86' -DCMAKE_CXX_STANDARD=14)
+      common+=(-DLLVM_TARGETS_TO_BUILD='AArch64;ARM;X86' -DCMAKE_CXX_STANDARD=14
+        '-DCMAKE_CXX_FLAGS=-include cstdint -include limits -include string')
       if ((major <= 8)); then
         common+=(-DLLVM_EXTERNAL_CLANG_SOURCE_DIR="$src/clang" -DLLVM_TOOL_CLANG_BUILD=ON)
         if ((major >= 7)); then common+=(-DLLVM_EXTERNAL_LLD_SOURCE_DIR="$src/lld" -DLLVM_TOOL_LLD_BUILD=ON); fi

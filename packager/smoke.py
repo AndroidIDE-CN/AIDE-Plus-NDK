@@ -107,9 +107,10 @@ EOF
 cat > /tmp/ndk-smoke/Application.mk <<'EOF'
 APP_ABI := arm64-v8a
 APP_PLATFORM := android-28
-NDK_TOOLCHAIN_VERSION := clang
 EOF
-"$NDK/ndk-build" NDK_PROJECT_PATH=/tmp/ndk-smoke APP_BUILD_SCRIPT=/tmp/ndk-smoke/jni/Android.mk \\
+if [ {major} -le 18 ]; then echo 'NDK_TOOLCHAIN_VERSION := clang' >> /tmp/ndk-smoke/Application.mk; fi
+"$NDK/ndk-build" NDK_PROJECT_PATH=null APP_BUILD_SCRIPT=/tmp/ndk-smoke/jni/Android.mk \\
+  NDK_OUT=/tmp/ndk-smoke/obj NDK_LIBS_OUT=/tmp/ndk-smoke/libs NDK_DEBUG=0 \\
   NDK_APPLICATION_MK=/tmp/ndk-smoke/Application.mk V=1 -j2
 test -s /tmp/ndk-smoke/libs/arm64-v8a/libsmoke.so
 cat > /tmp/ndk-smoke/CMakeLists.txt <<'EOF'

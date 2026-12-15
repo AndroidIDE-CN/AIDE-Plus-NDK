@@ -12,6 +12,20 @@ mkdir -p "$out/licenses/binutils" "$out/binutils"
 git -C "$src" archive --prefix=binutils/ HEAD | gzip -n > "$out/sources/binutils.tar.gz"
 cp "${dirs[0]}"/COPYING* "$out/licenses/binutils/"
 cp scripts/binutils.sh "$out/sources/"
+# Only instantiate basic_string overloads for callers that pass a string.
+# LLVM libc++ has no char_traits<uint16_t> or char_traits<uint32_t>.
+python3 - "${dirs[0]}/gold/stringpool.h" <<'PY'
+from pathlib import Path
+import sys
+header = Path(sys.argv[1])
+text = header.read_text()
+for signature in ('const Stringpool_char*\n  add', 'section_offset_type\n  get_offset'):
+    old = signature + '(const std::basic_string<Stringpool_char>&'
+    if text.count(old) != 1:
+        raise ValueError('unexpected gold stringpool template: ' + signature)
+    text = text.replace(old, 'template<typename Char>\n  ' + signature + '(const std::basic_string<Char>&')
+header.write_text(text)
+PY
 export CC_FOR_BUILD=cc CXX_FOR_BUILD=c++ AR_FOR_BUILD=ar RANLIB_FOR_BUILD=ranlib
 export CFLAGS="$CFLAGS -fcommon -Wno-error=int-conversion -Wno-error=implicit-int"
 export CXXFLAGS="-O2 -fPIE -std=gnu++11 -ffile-prefix-map=$PWD=/aide"
