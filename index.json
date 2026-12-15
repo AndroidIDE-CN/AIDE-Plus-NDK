@@ -457,6 +457,30 @@
         "date": "2026-12-15",
         "packager": "a273427fbf527818a0deb4bfb0f0c79a6848f63b"
       }
+    },
+    {
+      "id": "ndk-r20",
+      "kind": "ndk",
+      "version": "20.0.5594570",
+      "label": "NDK r20",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r20/ndk-r20-aarch64-linux-android.tar.xz",
+      "sha256": "0f921d38968f495ab75a13212d007689bae64ad4e9012155820c07430979d045",
+      "size": 343719596,
+      "archiveRoot": "android-ndk-r20",
+      "minApi": 28,
+      "expandedSize": 2140061572,
+      "prerelease": false,
+      "source": "Google Android NDK r20; official x86_64 archive SHA-1 verified",
+      "companions": [],
+      "upstream": {
+        "sha1": "8665fc84a1b1f0d6ab3b5fdd1e30200cc7b9adff",
+        "size": 859737910,
+        "url": "https://dl.google.com/android/repository/android-ndk-r20-linux-x86_64.zip"
+      },
+      "build": {
+        "date": "2026-12-15",
+        "packager": "5240fa7220eb5a36635677b8fef024fe63ef4f9e"
+      }
     }
   ]
 }
