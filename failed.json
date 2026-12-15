@@ -76,11 +76,11 @@
     "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49443536152/attempts/1",
     "status": "retry"
   },
-  "r25c": {
-    "attempts": 2,
-    "lastAttempt": "2026-12-15T02:07:57+00:00",
-    "reason": "smoke: Android CMake host tag empty, compiler path prebuilt//bin/clang missing",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49441829608/attempts/1",
+  "r25b": {
+    "attempts": 1,
+    "lastAttempt": "2026-12-15T03:14:09+00:00",
+    "reason": "package (r25b) / smoke: CMake Error at CMakeLists.txt:2 (project):",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49441840826/attempts/1",
     "status": "retry"
   },
   "r26b": {

@@ -171,6 +171,30 @@
       }
     },
     {
+      "id": "ndk-r25c",
+      "kind": "ndk",
+      "version": "25.2.9519653",
+      "label": "NDK r25c",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r25c/ndk-r25c-aarch64-linux-android.tar.xz",
+      "sha256": "6313c4c903301b6329c8bc02f36a4ff0d230cede0429848ebb97791913d9ee04",
+      "size": 196263396,
+      "archiveRoot": "android-ndk-r25c",
+      "minApi": 28,
+      "expandedSize": 1076893951,
+      "prerelease": false,
+      "source": "Google Android NDK r25c; official x86_64 archive SHA-1 verified",
+      "companions": [],
+      "upstream": {
+        "sha1": "53af80a1cce9144025b81c78c8cd556bff42bd0e",
+        "size": 531118193,
+        "url": "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-15",
+        "packager": "66a8b84adb821f4989396547a4b87453dfc6a198"
+      }
+    },
+    {
       "id": "ndk-r23c",
       "kind": "ndk",
       "version": "23.2.8568313",
