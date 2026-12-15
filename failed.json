@@ -1,65 +1,65 @@
 {
   "r17c": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:22:26+00:00",
-    "reason": "package (r17c) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/glslang/OGLCompilersDLL/../glslang/Include/PoolAlloc.h:307:54: error: 'operator=' is a private member of 'glslang::TPoolAllocator'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522951436/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:39:35+00:00",
+    "reason": "package (r17c) / assemble: ValueError: .work/assemble/r17c/android-ndk-r17c/sources/third_party/vulkan/src/build-android/jniLibs/mips/libVkLayer_core_validation.so: expected 64-bit AArch64 ELF",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49531234662/attempts/1",
+    "status": "manual"
   },
   "r18b": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:23:34+00:00",
-    "reason": "package (r18b) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522945759/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:44:00+00:00",
+    "reason": "package (r18b) / assemble: ValueError: .work/assemble/r18b/android-ndk-r18b/sources/third_party/vulkan/src/build-android/jniLibs/mips/libVkLayer_core_validation.so: expected 64-bit AArch64 ELF",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49531875155/attempts/1",
+    "status": "manual"
   },
   "r19c": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:30:25+00:00",
-    "reason": "package (r19c) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522940488/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:43:38+00:00",
+    "reason": "package (r19c) / assemble: ValueError: .work/assemble/r19c/android-ndk-r19c/sources/third_party/vulkan/src/build-android/jniLibs/mips/libVkLayer_core_validation.so: expected 64-bit AArch64 ELF",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49531854356/attempts/1",
+    "status": "manual"
   },
   "r20": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:02:31+00:00",
-    "reason": "package (r20) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522683865/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:36:53+00:00",
+    "reason": "package (r20) / assemble: ValueError: .work/assemble/r20/android-ndk-r20/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530667857/attempts/1",
+    "status": "manual"
   },
   "r20b": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:02:08+00:00",
-    "reason": "package (r20b) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522677192/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:37:19+00:00",
+    "reason": "package (r20b) / assemble: ValueError: .work/assemble/r20b/android-ndk-r20b/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530658702/attempts/1",
+    "status": "manual"
   },
   "r21": {
-    "attempts": 4,
-    "lastAttempt": "2026-12-15T11:24:32+00:00",
-    "reason": "package (r21) / assemble: ValueError: .work/assemble/r21/android-ndk-r21/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49528319677/attempts/1",
+    "attempts": 5,
+    "lastAttempt": "2026-12-15T11:35:52+00:00",
+    "reason": "package (r21) / assemble: ValueError: .work/assemble/r21/android-ndk-r21/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530530984/attempts/1",
     "status": "manual"
   },
   "r21b": {
-    "attempts": 4,
-    "lastAttempt": "2026-12-15T11:22:53+00:00",
-    "reason": "package (r21b) / assemble: ValueError: .work/assemble/r21b/android-ndk-r21b/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49527483555/attempts/1",
+    "attempts": 5,
+    "lastAttempt": "2026-12-15T11:36:13+00:00",
+    "reason": "package (r21b) / assemble: ValueError: .work/assemble/r21b/android-ndk-r21b/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530525147/attempts/1",
     "status": "manual"
   },
   "r21e": {
-    "attempts": 4,
-    "lastAttempt": "2026-12-15T11:23:59+00:00",
-    "reason": "package (r21e) / assemble: ValueError: .work/assemble/r21e/android-ndk-r21e/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49527763416/attempts/1",
+    "attempts": 5,
+    "lastAttempt": "2026-12-15T11:36:33+00:00",
+    "reason": "package (r21e) / assemble: ValueError: .work/assemble/r21e/android-ndk-r21e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530519229/attempts/1",
     "status": "manual"
   },
   "r22b": {
-    "attempts": 5,
-    "lastAttempt": "2026-12-15T11:20:43+00:00",
-    "reason": "package (r22b) / assemble: ValueError: .work/assemble/r22b/android-ndk-r22b/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49526628808/attempts/1",
+    "attempts": 6,
+    "lastAttempt": "2026-12-15T11:35:37+00:00",
+    "reason": "package (r22b) / assemble: ValueError: .work/assemble/r22b/android-ndk-r22b/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/bin/aarch64-linux-android-dwp: missing from API 28 dependencies: ['memfd_create']",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49530512421/attempts/1",
     "status": "manual"
   }
 }
