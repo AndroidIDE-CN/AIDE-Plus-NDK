@@ -56,10 +56,10 @@
     "status": "retry"
   },
   "r22b": {
-    "attempts": 2,
-    "lastAttempt": "2026-12-15T02:08:09+00:00",
-    "reason": "package (r22b) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/bootstrap/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/c++/v1/string:834:42: error: implicit instantiation of undefined template 'std::char_traits<unsigned short>'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442688063/attempts/1",
+    "attempts": 3,
+    "lastAttempt": "2026-12-15T02:49:26+00:00",
+    "reason": "package (r22b) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/binutils/binutils-2.27/gold/ffsll.c:34:1: error: redefinition of 'ffsll'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49443540775/attempts/1",
     "status": "retry"
   },
   "r23b": {
