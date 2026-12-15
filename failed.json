@@ -1,10 +1,10 @@
 {
   "r17c": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:22:26+00:00",
-    "reason": "package (r17c) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/glslang/OGLCompilersDLL/../glslang/Include/PoolAlloc.h:307:54: error: 'operator=' is a private member of 'glslang::TPoolAllocator'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522951436/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:39:35+00:00",
+    "reason": "package (r17c) / assemble: ValueError: .work/assemble/r17c/android-ndk-r17c/sources/third_party/vulkan/src/build-android/jniLibs/mips/libVkLayer_core_validation.so: expected 64-bit AArch64 ELF",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49531234662/attempts/1",
+    "status": "manual"
   },
   "r18b": {
     "attempts": 3,
