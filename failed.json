@@ -68,12 +68,6 @@
     "reason": "first / compile: runner received shutdown signal at Clang AST, ninja interrupted",
     "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396662267"
   },
-  "r23c": {
-    "attempts": 1,
-    "lastAttempt": "2026-12-14T22:22:06Z",
-    "reason": "assemble: target prebuilt/android-arm/gdbserver classified as host",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396672103"
-  },
   "r24": {
     "attempts": 3,
     "lastAttempt": "2026-12-15T02:53:29+00:00",
