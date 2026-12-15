@@ -28,10 +28,10 @@
     "status": "retry"
   },
   "r20b": {
-    "attempts": 2,
-    "lastAttempt": "2026-12-15T03:11:09+00:00",
-    "reason": "package (r20b) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/binutils/binutils-2.27/gold/ffsll.c:34:1: error: redefinition of 'ffsll'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49444564994/attempts/1",
+    "attempts": 3,
+    "lastAttempt": "2026-12-15T11:02:08+00:00",
+    "reason": "package (r20b) / hosts / tools: ValueError: invalid mode: 'rU'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522677192/attempts/1",
     "status": "retry"
   },
   "r21": {
