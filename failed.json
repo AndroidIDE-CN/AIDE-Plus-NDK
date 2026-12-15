@@ -5,9 +5,11 @@
     "source": "https://android.googlesource.com/toolchain/llvm_android/+/e035f48122d15f10b71ae8ca2ced6794e5385221/"
   },
   "r18b": {
-    "attempts": 0,
-    "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/a402000426dffc4914b1180d712b5fda13411abd/"
+    "attempts": 1,
+    "lastAttempt": "2026-12-15T02:17:03+00:00",
+    "reason": "package (r18b) / configure / compile: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/llvm-project/llvm/lib/Demangle/ItaniumDemangle.cpp:103:36: error: no member named 'numeric_limits' in namespace 'std'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442730633/attempts/1",
+    "status": "retry"
   },
   "r19c": {
     "attempts": 0,
