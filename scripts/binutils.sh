@@ -57,6 +57,12 @@ export LDFLAGS="$LDFLAGS -static-libstdc++"
 for triple in aarch64-linux-android arm-linux-androideabi i686-linux-android x86_64-linux-android; do
   tools=("$base"/toolchains/*/prebuilt/linux-x86_64/bin/"$triple"-as)
   [[ -f ${tools[0]} ]] || continue
+  # r19–r22 duplicate GNU tools under LLVM, but r22 removes the unqualified
+  # ld entry there. Prefer the original GCC-layout directory when it exists;
+  # lexical glob order otherwise picks LLVM before x86/x86_64 toolchains.
+  for candidate in "${tools[@]}"; do
+    if [[ $candidate != "$base/toolchains/llvm/"* ]]; then tools=("$candidate"); break; fi
+  done
   original=${tools[0]%-as}
   build=$work/binutils-$triple
   mkdir -p "$build"
