@@ -22,9 +22,18 @@
     "status": "retry"
   },
   "r20b": {
-    "attempts": 0,
-    "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/01567e172f7ad7a2cf12bc1f867a13bd5a10f365/"
+    "attempts": 1,
+    "lastAttempt": "2026-12-15T02:08:50+00:00",
+    "reason": "package (r20b) / configure / compile: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/llvm-project/llvm/include/llvm/Demangle/MicrosoftDemangleNodes.h:14:19: error: unknown type name 'uint8_t'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442712194/attempts/1",
+    "status": "retry"
+  },
+  "r21": {
+    "attempts": 1,
+    "lastAttempt": "2026-12-15T02:08:27+00:00",
+    "reason": "package (r21) / configure / compile: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/llvm-project/llvm/include/llvm/Demangle/MicrosoftDemangleNodes.h:33:19: error: unknown type name 'uint8_t'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442705995/attempts/1",
+    "status": "retry"
   },
   "r21b": {
     "attempts": 1,
@@ -34,9 +43,11 @@
     "status": "retry"
   },
   "r21e": {
-    "attempts": 0,
-    "reason": "Pending first build: Clang 9 manifest predates PATCHES.json, GNU binutils and legacy host layout.",
-    "source": "https://android.googlesource.com/toolchain/llvm_android/+/b82096a791197b9117bdbfeed8d3018f77b0caf2/"
+    "attempts": 1,
+    "lastAttempt": "2026-12-15T02:08:34+00:00",
+    "reason": "package (r21e) / configure / compile: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/llvm-project/llvm/include/llvm/Demangle/MicrosoftDemangleNodes.h:33:19: error: unknown type name 'uint8_t'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442693917/attempts/1",
+    "status": "retry"
   },
   "r22b": {
     "attempts": 2,
@@ -58,16 +69,18 @@
     "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396672103"
   },
   "r24": {
-    "attempts": 1,
-    "lastAttempt": "2026-12-14T22:25:13Z",
-    "reason": "assemble: x86_64 prebuilt/lib/python2.7/config/python.o",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396679283"
+    "attempts": 2,
+    "lastAttempt": "2026-12-15T02:08:36+00:00",
+    "reason": "smoke: ndk-build rejected aarch64 host architecture",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49441836141/attempts/1",
+    "status": "retry"
   },
   "r25c": {
-    "attempts": 1,
-    "lastAttempt": "2026-12-14T22:29:03Z",
-    "reason": "assemble: dangling shader-tools/linux-aarch64/libc++.so.1 alias",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396686351"
+    "attempts": 2,
+    "lastAttempt": "2026-12-15T02:07:57+00:00",
+    "reason": "smoke: Android CMake host tag empty, compiler path prebuilt//bin/clang missing",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49441829608/attempts/1",
+    "status": "retry"
   },
   "r26b": {
     "attempts": 1,
