@@ -49,11 +49,11 @@
     "status": "manual"
   },
   "r21e": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T10:47:26+00:00",
-    "reason": "package (r21e) / hosts / tools: ld.lld: error: unable to find library -lpthread",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49521390974/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:23:59+00:00",
+    "reason": "package (r21e) / assemble: ValueError: .work/assemble/r21e/android-ndk-r21e/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49527763416/attempts/1",
+    "status": "manual"
   },
   "r22b": {
     "attempts": 5,
