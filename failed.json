@@ -34,13 +34,6 @@
     "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49534959431/attempts/1",
     "status": "manual"
   },
-  "r21": {
-    "attempts": 6,
-    "lastAttempt": "2026-12-15T11:56:31+00:00",
-    "reason": "package (r21) / assemble: ValueError: .work/assemble/r21/android-ndk-r21/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/lib/lib64/libc++.so.1: expected 64-bit AArch64 ELF",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49534101923/attempts/1",
-    "status": "manual"
-  },
   "r21b": {
     "attempts": 6,
     "lastAttempt": "2026-12-15T11:57:06+00:00",
