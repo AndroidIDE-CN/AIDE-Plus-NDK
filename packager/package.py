@@ -162,6 +162,12 @@ def rename_host_dirs(root, old, new):
 
 def android_scripts(root):
     init = root / 'build/core/init.mk'
+    if init.is_file():
+        # Android has no /bin/sh. Set this before any $(shell ...) calls;
+        # GNU Make deliberately ignores SHELL from the environment.
+        text = init.read_text()
+        if not text.startswith('SHELL := /system/bin/sh\n'):
+            init.write_text('SHELL := /system/bin/sh\n' + text)
     if init.is_file() and 'import_abi_metadata.py' in init.read_text():
         # r17 invoked a Python 2 generator unconditionally, even for C-only builds.
         abis = json.loads((root / 'meta/abis.json').read_bytes())
@@ -175,6 +181,20 @@ def android_scripts(root):
         if text.count(marker) != 1:
             raise ValueError('unexpected legacy ABI import')
         init.write_text(text.replace(marker, '\n'.join(lines)))
+    sanitizers = root / 'build/core/sanitizers.mk'
+    if sanitizers.is_file() and 'ldflags_to_sanitizers.py' in sanitizers.read_text():
+        text = sanitizers.read_text()
+        marker = ('NDK_SANITIZERS := $(strip \\\n'
+                  '    $(shell $(HOST_PYTHON) $(BUILD_PY)/ldflags_to_sanitizers.py \\\n'
+                  '    $(NDK_APP_LDFLAGS) $(NDK_MODULES_LDFLAGS)))')
+        if text.count(marker) != 1:
+            raise ValueError('unexpected legacy sanitizer detection')
+        # No sanitizer flags means an empty result without invoking Python.
+        # Sanitizer-enabled builds retain the original per-module parser.
+        text = text.replace(marker,
+                            'ifneq (,$(filter -fsanitize=% -fno-sanitize=%,$(NDK_APP_LDFLAGS) $(NDK_MODULES_LDFLAGS)))\n'
+                            + marker + '\nelse\nNDK_SANITIZERS :=\nendif')
+        sanitizers.write_text(text)
     for path in root.glob('build/cmake/*toolchain.cmake'):
         # Android-host CMake reports Android, not Linux, even when uname is Linux.
         text = path.read_text().replace('if(CMAKE_HOST_SYSTEM_NAME STREQUAL Linux)',

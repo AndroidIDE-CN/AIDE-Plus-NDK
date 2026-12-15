@@ -56,7 +56,7 @@ for name in make yasm; do
       config+=(--disable-posix-spawn)
       job=src/job.c
       if [[ ! -f $job ]]; then job=job.c; fi
-      sed -i 's|default_shell = "/bin/sh"|default_shell = "/system/bin/sh"|' "$job"
+      sed -i 's|default_shell\(\[\]\)\? = "/bin/sh"|default_shell\1 = "/system/bin/sh"|' "$job"
       if [[ $job == job.c ]]; then export CFLAGS="$CFLAGS -fcommon -D__alloca=__builtin_alloca -D__stat=stat"; fi
     fi
     CC_FOR_BUILD=cc BUILD_CC=cc bash configure "${config[@]}" --host=aarch64-linux-android --build=x86_64-linux-gnu \

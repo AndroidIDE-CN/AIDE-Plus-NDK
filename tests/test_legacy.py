@@ -44,6 +44,10 @@ class LegacyTests(unittest.TestCase):
         init.parent.mkdir(parents=True)
         init.write_text('$(eval $(subst %NEWLINE%,$(newline),$(shell $(HOST_PYTHON) \\\n'
                         '    $(BUILD_PY)/import_abi_metadata.py $(NDK_ROOT)/meta/abis.json)))')
+        sanitizers = init.parent / 'sanitizers.mk'
+        sanitizers.write_text('NDK_SANITIZERS := $(strip \\\n'
+                              '    $(shell $(HOST_PYTHON) $(BUILD_PY)/ldflags_to_sanitizers.py \\\n'
+                              '    $(NDK_APP_LDFLAGS) $(NDK_MODULES_LDFLAGS)))')
         script = self.root / 'build/ndk-build'
         script.write_bytes(b'#!/bin/bash\ncase $HOST_ARCH in\n  i?86) HOST_ARCH=x86;;\nesac\n')
         cmake = self.root / 'build/cmake/android-legacy.toolchain.cmake'
@@ -53,6 +57,8 @@ class LegacyTests(unittest.TestCase):
         self.assertIn('NDK_DEFAULT_ABIS := arm64-v8a', init.read_text())
         self.assertIn('NDK_KNOWN_DEVICE_ABI32S := armeabi', init.read_text())
         self.assertNotIn('HOST_PYTHON', init.read_text())
+        self.assertTrue(init.read_text().startswith('SHELL := /system/bin/sh\n'))
+        self.assertIn('ifneq (,$(filter -fsanitize=% -fno-sanitize=%', sanitizers.read_text())
         self.assertIn('arm64|aarch64)', script.read_text())
         self.assertIn('set(ANDROID_HOST_TAG linux-aarch64)', cmake.read_text())
 
