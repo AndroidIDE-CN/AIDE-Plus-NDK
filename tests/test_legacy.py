@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from packager.archive import create
-from packager.package import android_scripts, api_stubs, install_binutils, rename_host_dirs, trim_desktop
+from packager.package import android_scripts, api_stubs, audit_hosts, install_binutils, rename_host_dirs, trim_desktop
 from packager.smoke import smoke
 from packager.sources import resolve
 
@@ -72,6 +72,32 @@ class LegacyTests(unittest.TestCase):
         stubs = self.tc / 'sysroot/usr/lib/aarch64-linux-android/28'
         stubs.mkdir(parents=True)
         self.assertEqual(api_stubs(self.root, self.tc), stubs)
+
+    @patch('packager.package.audit_file')
+    def test_vulkan_target_layers_do_not_bypass_host_audit(self, audit):
+        def check(path, **kwargs):
+            if path.read_bytes() == b'desktop':
+                raise ValueError('unexpected desktop host')
+            return {'path': str(path)}
+        audit.side_effect = check
+        for rel in ('toolchains/llvm/prebuilt/linux-aarch64/bin/clang',
+                    'toolchains/llvm/prebuilt/linux-aarch64/bin/ld.lld',
+                    'toolchains/llvm/prebuilt/linux-aarch64/bin/lldb',
+                    'prebuilt/linux-aarch64/bin/make'):
+            host = self.root / rel
+            host.parent.mkdir(parents=True, exist_ok=True)
+            host.write_bytes(b'bionic')
+            host.chmod(0o755)
+        vulkan = self.root / 'sources/third_party/vulkan/src/build-android'
+        for abi in ('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'):
+            layer = vulkan / 'jniLibs' / abi / 'libVkLayer_core_validation.so'
+            layer.parent.mkdir(parents=True)
+            layer.write_bytes(b'desktop')
+        audit_hosts(self.root, yasm=False, glslc=False)
+        helper = vulkan / 'helper'
+        helper.write_bytes(b'desktop')
+        with self.assertRaisesRegex(ValueError, 'unexpected desktop host'):
+            audit_hosts(self.root, yasm=False, glslc=False)
 
     @unittest.skipIf(os.name == 'nt', 'Windows symlink privilege is not guaranteed')
     def test_binutils_layout_and_aliases(self):
