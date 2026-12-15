@@ -7,10 +7,10 @@
     "status": "manual"
   },
   "r18b": {
-    "attempts": 4,
-    "lastAttempt": "2026-12-15T11:44:00+00:00",
-    "reason": "package (r18b) / assemble: ValueError: .work/assemble/r18b/android-ndk-r18b/sources/third_party/vulkan/src/build-android/jniLibs/mips/libVkLayer_core_validation.so: expected 64-bit AArch64 ELF",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49531875155/attempts/1",
+    "attempts": 5,
+    "lastAttempt": "2026-12-15T11:58:21+00:00",
+    "reason": "package (r18b) / assemble: ValueError: .work/assemble/r18b/android-ndk-r18b/toolchains/aarch64-linux-android-4.9/prebuilt/linux-aarch64/lib/lib64/libc++.so.1: expected 64-bit AArch64 ELF",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49534423528/attempts/1",
     "status": "manual"
   },
   "r19c": {
