@@ -30,6 +30,29 @@ def remove_elfs(folder):
             path.unlink()
 
 
+def trim_desktop(root, prebuilt, shader):
+    omitted = ['host Python', 'LLDB Python bindings', 'desktop simpleperf']
+    if (prebuilt / 'gdb').exists() or (prebuilt / 'gdb-orig').exists():
+        omitted.append('host GDB')
+    for pattern in ('python*', 'gdb*', 'gcore', 'pydoc', 'idle', 'smtpd.py', '2to3'):
+        for path in prebuilt.glob(pattern):
+            path.unlink()
+    for path in (prebuilt.parent / 'lib').glob('python*'):
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+    for folder, pattern in ((prebuilt.parent / 'lib', 'libpython*'), (shader, 'libc++.so*')):
+        for path in folder.glob(pattern):
+            path.unlink()
+    renderscript = root / 'toolchains/renderscript/prebuilt/linux-x86_64'
+    if renderscript.is_dir():
+        remove_elfs(renderscript)
+        for link in renderscript.rglob('*'):
+            if link.is_symlink() and not link.exists():
+                link.unlink()
+        omitted.append('RenderScript host tools')
+    return omitted
+
+
 def copy_files(source, destination):
     source, destination = Path(source), Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -140,6 +163,8 @@ def audit_hosts(root, yasm=True, glslc=True):
     # Files under these exact roots are target inputs, not host tools.
     targets = [tc / 'lib/clang', tc / 'sysroot', root / 'simpleperf/bin/android',
                root / 'platforms', root / 'sysroot', root / 'sources/cxx-stl']
+    # These are deployed to the target ABI, never executed by the host.
+    targets.extend(root / f'prebuilt/android-{abi}/gdbserver' for abi in ('arm', 'arm64', 'x86', 'x86_64', 'mips', 'mips64'))
     audited = set()
     for path in sorted(root.rglob('*')):
         if any(path.is_relative_to(d) for d in targets):
@@ -175,6 +200,7 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
     host = 'linux-arm64' if arch == 'arm64' else 'linux-x86_64'
     yasm = (root / 'prebuilt' / host / 'bin/yasm').is_file()
     glslc = (root / 'shader-tools' / host / 'glslc').is_file()
+    omitted = []
     if arch == 'arm64':
         rename_host_dirs(root, 'linux-arm64', 'linux-aarch64')
     else:
@@ -198,10 +224,10 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         host_root = extract_hosts(hosts, stage)
         prebuilt = root / 'prebuilt/linux-x86_64/bin'
         shader = root / 'shader-tools/linux-x86_64'
+        omitted = trim_desktop(root, prebuilt, shader)
         remove_elfs(prebuilt)
         copy_files(host_root / 'bin', prebuilt)
         remove_elfs(shader)
-        (shader / 'libc++.so').unlink(missing_ok=True)
         (prebuilt.parent / 'lib/libyasm.a').unlink(missing_ok=True)
         if glslc:
             copy_files(host_root / 'shaders', shader)
@@ -218,6 +244,12 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
             if path.exists() or path.is_symlink():
                 path.unlink()
             path.symlink_to(versioned_clang.name)
+        for alias, target in {'ld.lld': 'lld', 'llvm-ranlib': 'llvm-ar', 'llvm-strip': 'llvm-objcopy',
+                              'llvm-readelf': 'llvm-readobj', 'llvm-addr2line': 'llvm-symbolizer',
+                              'llvm-lib': 'llvm-ar', 'clang-cl': 'clang', 'clang-tidy.real': 'clang-tidy'}.items():
+            path = toolchain / 'bin' / alias
+            if (toolchain / 'bin' / target).is_file() and not path.exists():
+                symlink_alias(path, target)
         # The original NDK bundles x86_64 helper libraries and a Python runtime.
         # Those cannot be launched on Android and the custom LLDB is built without Python.
         resources = toolchain / 'lib/clang'
@@ -261,6 +293,12 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         rename_host_dirs(root, 'linux-x86_64', 'linux-aarch64')
     android_scripts(root)
     audit_hosts(root, yasm, glslc)
+    layout = {'host': 'linux-aarch64', 'aliases': ['linux-arm64', 'linux-x86_64'],
+              'lld': (root / 'toolchains/llvm/prebuilt/linux-aarch64/bin/ld.lld').is_file(),
+              'sysroots': [p for p in ('sysroot', 'platforms', 'toolchains/llvm/prebuilt/linux-aarch64/sysroot')
+                           if (root / p).is_dir()]}
+    (root / 'aide-package.json').write_text(json.dumps(dict(tag=tag, version=pkg_version, omitted=omitted,
+                                                           layout=layout), indent=2, sort_keys=True) + '\n')
     asset = f'ndk-{tag}-aarch64-linux-android.tar.xz'
     output = Path(output)
     facts = create(root, output, top)
@@ -270,6 +308,7 @@ def assemble(tag, output, llvm=None, hosts=None, work=WORK, force_custom=False):
         'tag': tag, 'kind': 'ndk', 'version': pkg_version, 'label': f'NDK {tag}',
         'asset': asset, 'archiveRoot': top, 'minApi': 28,
         'hostArch': arch, 'directOfficialArm64': arch == 'arm64',
+        'omitted': omitted, 'layout': layout,
         'prerelease': item['prerelease'], 'upstream': {
             'url': item[arch]['url'], 'sha1': item[arch]['sha1'], 'size': item[arch]['size']},
         'source': f"Google Android NDK {tag}; official {arch} archive SHA-1 verified",

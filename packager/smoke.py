@@ -10,7 +10,7 @@ TERMUX_IMAGE = ('termux/termux-docker@sha256:'
                 '79a8f193dbe58ff951313341e5951588183b3a48debc082395939fdf415f2f32')
 
 
-def smoke(archive):
+def smoke(archive, cmake):
     archive = Path(archive).resolve()
     with tempfile.TemporaryDirectory(prefix='ndk-smoke-') as temporary:
         extracted = Path(temporary) / 'package'
@@ -26,7 +26,7 @@ def smoke(archive):
             package.extractall(extracted, filter='data')
         target = 'aarch64-linux-android28'
         script = f'''set -eu
-export PATH=/system/bin:$PATH TMPDIR=/tmp
+export PATH=/cmake/bin:/system/bin:$PATH TMPDIR=/tmp
 cd /tmp
 NDK=/pkg/{root}
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-aarch64/bin"
@@ -80,18 +80,29 @@ EOF
 "$NDK/ndk-build" NDK_PROJECT_PATH=/tmp/ndk-smoke APP_BUILD_SCRIPT=/tmp/ndk-smoke/jni/Android.mk \\
   NDK_APPLICATION_MK=/tmp/ndk-smoke/Application.mk -j2
 test -s /tmp/ndk-smoke/libs/arm64-v8a/libsmoke.so
+cat > /tmp/ndk-smoke/CMakeLists.txt <<'EOF'
+cmake_minimum_required(VERSION 3.10)
+project(smoke C)
+add_library(smoke SHARED jni/hello.c)
+EOF
+cmake -G Ninja -S /tmp/ndk-smoke -B /tmp/cmake-smoke \\
+  -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \\
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_TOOLCHAIN=clang
+cmake --build /tmp/cmake-smoke --verbose
+test -s /tmp/cmake-smoke/libsmoke.so
 '''
         subprocess.run([
             'docker', 'run', '--rm', '--network=none', '--tmpfs', '/tmp:exec,mode=1777', '--entrypoint', '/system/bin/sh',
-            '--volume', f'{extracted}:/pkg:ro', TERMUX_IMAGE, '-ec', script,
+            '--volume', f'{extracted}:/pkg:ro', '--volume', f'{Path(cmake).resolve()}:/cmake:ro', TERMUX_IMAGE, '-ec', script,
         ], check=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('archive')
+    parser.add_argument('--cmake', required=True)
     args = parser.parse_args()
-    smoke(args.archive)
+    smoke(args.archive, args.cmake)
     print('BIONIC_SMOKE_OK')
 
 

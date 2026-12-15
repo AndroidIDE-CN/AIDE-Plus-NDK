@@ -156,7 +156,10 @@ jobs:
           asset=".work/package/ndk-$TAG-aarch64-linux-android.tar.xz"
           digest=$(sha256sum "$asset" | cut -d' ' -f1)
           test "$digest" = "$(jq -er .sha256 "$asset.json")"
-          python3 -m packager.smoke "$asset"
+          curl --fail --location --retry 3 -o .work/cmake.tar.xz https://github.com/AndroidIDE-CN/AIDE-Plus-CMake/releases/download/3.22.1/cmake-3.22.1-aarch64-linux-android.tar.xz
+          echo 'ea20e6e52f044f32edc12504c700e4fb5d8896778e1b6a5d86640c8a278745be  .work/cmake.tar.xz' | sha256sum -c -
+          tar -xJf .work/cmake.tar.xz -C .work
+          python3 -m packager.smoke "$asset" --cmake .work/cmake-3.22.1
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
           echo "$digest" > .work/sha256
         env:

@@ -72,8 +72,9 @@ path.write_text(text.replace(marker, insert, 1))
 PY
       fi
       sancov="$src/llvm/tools/sancov/sancov.cpp"
-      if [[ -f $sancov ]] && grep -qF 'createOrDie({{ClBlacklist}}' "$sancov"; then
-        sed -i 's/createOrDie({{ClBlacklist}}/createOrDie({std::string(ClBlacklist)}/' "$sancov"
+      if [[ -f $sancov ]]; then
+        sed -i -e 's/createOrDie({{ClBlacklist}}/createOrDie({std::string(ClBlacklist)}/' \
+               -e 's/createOrDie({{ClIgnorelist}}/createOrDie({std::string(ClIgnorelist)}/' "$sancov"
       fi
     fi
     cmake "${common[@]}" -B "$native" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
