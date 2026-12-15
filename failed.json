@@ -75,10 +75,10 @@
     "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396672103"
   },
   "r24": {
-    "attempts": 2,
-    "lastAttempt": "2026-12-15T02:08:36+00:00",
-    "reason": "smoke: ndk-build rejected aarch64 host architecture",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49441836141/attempts/1",
+    "attempts": 3,
+    "lastAttempt": "2026-12-15T02:53:29+00:00",
+    "reason": "package (r24) / smoke: CMake Error at CMakeLists.txt:2 (project):",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49443536152/attempts/1",
     "status": "retry"
   },
   "r25c": {
