@@ -19,6 +19,13 @@
     "reason": "Pending first build: split AOSP LLVM/Clang projects, GNU binutils and legacy host layout.",
     "source": "https://android.googlesource.com/toolchain/llvm_android/+/01567e172f7ad7a2cf12bc1f867a13bd5a10f365/"
   },
+  "r21b": {
+    "attempts": 1,
+    "lastAttempt": "2026-12-15T02:09:05+00:00",
+    "reason": "package (r21b) / configure / compile: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/llvm-project/llvm/include/llvm/Demangle/MicrosoftDemangleNodes.h:33:19: error: unknown type name 'uint8_t'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442700396/attempts/1",
+    "status": "retry"
+  },
   "r21e": {
     "attempts": 0,
     "reason": "Pending first build: Clang 9 manifest predates PATCHES.json, GNU binutils and legacy host layout.",
