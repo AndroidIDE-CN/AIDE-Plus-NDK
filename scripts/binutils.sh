@@ -26,6 +26,9 @@ for signature in ('const Stringpool_char*\n  add', 'section_offset_type\n  get_o
     text = text.replace(old, 'template<typename Char>\n  ' + signature + '(const std::basic_string<Char>&')
 header.write_text(text)
 PY
+# The 2.27 makefile still builds this fallback when the probe succeeds.
+# Bionic defines ffsll inline in strings.h on API 28.
+printf '#include <strings.h>\n' > "${dirs[0]}/gold/ffsll.c"
 export CC_FOR_BUILD=cc CXX_FOR_BUILD=c++ AR_FOR_BUILD=ar RANLIB_FOR_BUILD=ranlib
 export CFLAGS="$CFLAGS -fcommon -Wno-error=int-conversion -Wno-error=implicit-int"
 export CXXFLAGS="-O2 -fPIE -std=gnu++11 -ffile-prefix-map=$PWD=/aide"
