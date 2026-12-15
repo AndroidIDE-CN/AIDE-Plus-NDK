@@ -56,10 +56,10 @@
     "status": "retry"
   },
   "r22b": {
-    "attempts": 4,
-    "lastAttempt": "2026-12-15T03:12:32+00:00",
-    "reason": "package (r22b) / hosts / tools: ld.lld: error: unable to find library -lpthread",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49446217605/attempts/1",
+    "attempts": 5,
+    "lastAttempt": "2026-12-15T11:20:43+00:00",
+    "reason": "package (r22b) / assemble: ValueError: .work/assemble/r22b/android-ndk-r22b/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49526628808/attempts/1",
     "status": "manual"
   }
 }
