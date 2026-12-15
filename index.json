@@ -195,6 +195,30 @@
       }
     },
     {
+      "id": "ndk-r24",
+      "kind": "ndk",
+      "version": "24.0.8215888",
+      "label": "NDK r24",
+      "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/releases/download/r24/ndk-r24-aarch64-linux-android.tar.xz",
+      "sha256": "a40c40cf2b0617f654b80dfc4660f7c25c68d012d5e4595c53e8112c3dce6f2b",
+      "size": 303887424,
+      "archiveRoot": "android-ndk-r24",
+      "minApi": 28,
+      "expandedSize": 1741138443,
+      "prerelease": false,
+      "source": "Google Android NDK r24; official x86_64 archive SHA-1 verified",
+      "companions": [],
+      "upstream": {
+        "sha1": "eceb18f147282eb93615eff1ad84a9d3962fbb31",
+        "size": 667731974,
+        "url": "https://dl.google.com/android/repository/android-ndk-r24-linux.zip"
+      },
+      "build": {
+        "date": "2026-12-15",
+        "packager": "256aa7a3008b5cb46c75cf7bba2d043f09c2565a"
+      }
+    },
+    {
       "id": "ndk-r23c",
       "kind": "ndk",
       "version": "23.2.8568313",
