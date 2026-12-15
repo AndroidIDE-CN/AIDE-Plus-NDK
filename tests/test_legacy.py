@@ -89,7 +89,7 @@ class LegacyTests(unittest.TestCase):
             host.write_bytes(b'bionic')
             host.chmod(0o755)
         vulkan = self.root / 'sources/third_party/vulkan/src/build-android'
-        for abi in ('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'):
+        for abi in ('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64', 'mips', 'mips64'):
             layer = vulkan / 'jniLibs' / abi / 'libVkLayer_core_validation.so'
             layer.parent.mkdir(parents=True)
             layer.write_bytes(b'desktop')

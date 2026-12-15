@@ -84,7 +84,7 @@ r17–r20 从各自清单中独立锁定 LLVM、Clang、LLD，r21 使用清单�
 
 ELF 的 Android API 检查只要求强未定义导入能由 API 28 提供。未定义弱导入是可选运行时能力，bionic 缺少时解析为 null；旧版 Clang 为 CPU 特性检测弱引用 API 30 才有的 memfd_create，故不应误判为 API 28 不兼容。
 
-旧包 `sources/third_party/vulkan/src/build-android/jniLibs/<ABI>/libVkLayer_*.so` 是应用目标端的 Vulkan 校验层，保留官方字节，不按宿主工具的 API 28 规则判定。豁免仅覆盖这四个目标 ABI 下的校验层库；同目录之外的程序仍执行完整宿主审计。
+旧包 `sources/third_party/vulkan/src/build-android/jniLibs/<ABI>/libVkLayer_*.so` 是应用目标端的 Vulkan 校验层，保留官方字节，不按宿主工具的 API 28 规则判定。豁免仅覆盖历史六个目标 ABI 下的校验层库；同目录之外的程序仍执行完整宿主审计。
 
 ## 开发
 

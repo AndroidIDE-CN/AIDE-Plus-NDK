@@ -270,7 +270,7 @@ def audit_hosts(root, yasm=True, glslc=True, major=30):
     # Only these ABI-specific target libraries are exempt from host rules;
     # other files in the Vulkan source tree still receive the full audit.
     vulkan = root / 'sources/third_party/vulkan/src/build-android/jniLibs'
-    for abi in ('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'):
+    for abi in ('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64', 'mips', 'mips64'):
         targets.extend((vulkan / abi).glob('libVkLayer_*.so'))
     for path in root.glob('toolchains/*/prebuilt/linux-aarch64/lib/gcc/*/4.9*'):
         targets.extend(path.rglob('crt*.o'))

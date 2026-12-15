@@ -84,7 +84,7 @@ New archives record `layout` and `omitted` in `aide-package.json` and the sideca
 
 The Android API ELF check requires strong undefined imports to be provided by API 28. Undefined weak imports represent optional runtime capabilities that bionic resolves to null when unavailable; older Clang weakly references API 30 memfd_create for CPU feature detection, so this must not be mistaken for an API 28 incompatibility.
 
-Legacy `sources/third_party/vulkan/src/build-android/jniLibs/<ABI>/libVkLayer_*.so` files are application target Vulkan validation layers. Their official bytes remain intact and do not use the host API 28 audit. This exemption covers only layer libraries under the four target ABI directories; other programs in the Vulkan tree still receive the full host audit.
+Legacy `sources/third_party/vulkan/src/build-android/jniLibs/<ABI>/libVkLayer_*.so` files are application target Vulkan validation layers. Their official bytes remain intact and do not use the host API 28 audit. This exemption covers only layer libraries under the six historical target ABI directories; other programs in the Vulkan tree still receive the full host audit.
 
 ## Development
 
