@@ -1,16 +1,16 @@
 {
   "r17c": {
-    "attempts": 2,
-    "lastAttempt": "2026-12-15T03:13:34+00:00",
-    "reason": "package (r17c) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/binutils/binutils-2.27/gold/dwarf_reader.cc:1964:27: error: no matching function for call to 'make_pair'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49444582125/attempts/1",
+    "attempts": 3,
+    "lastAttempt": "2026-12-15T11:22:26+00:00",
+    "reason": "package (r17c) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/glslang/OGLCompilersDLL/../glslang/Include/PoolAlloc.h:307:54: error: 'operator=' is a private member of 'glslang::TPoolAllocator'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522951436/attempts/1",
     "status": "retry"
   },
   "r18b": {
-    "attempts": 2,
-    "lastAttempt": "2026-12-15T03:05:07+00:00",
-    "reason": "package (r18b) / hosts / tools: /home/runner/work/AIDE-Plus-NDK/AIDE-Plus-NDK/.work/src/binutils/binutils-2.27/gold/dwarf_reader.cc:1964:27: error: no matching function for call to 'make_pair'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49444577826/attempts/1",
+    "attempts": 3,
+    "lastAttempt": "2026-12-15T11:23:34+00:00",
+    "reason": "package (r18b) / hosts / tools: ValueError: invalid mode: 'rU'",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522945759/attempts/1",
     "status": "retry"
   },
   "r19c": {
@@ -35,31 +35,31 @@
     "status": "retry"
   },
   "r21": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:00:51+00:00",
-    "reason": "package (r21) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522465100/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:24:32+00:00",
+    "reason": "package (r21) / assemble: ValueError: .work/assemble/r21/android-ndk-r21/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49528319677/attempts/1",
+    "status": "manual"
   },
   "r21b": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T11:01:41+00:00",
-    "reason": "package (r21b) / hosts / tools: ValueError: invalid mode: 'rU'",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49522459173/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:22:53+00:00",
+    "reason": "package (r21b) / assemble: ValueError: .work/assemble/r21b/android-ndk-r21b/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49527483555/attempts/1",
+    "status": "manual"
   },
   "r21e": {
-    "attempts": 3,
-    "lastAttempt": "2026-12-15T10:47:26+00:00",
-    "reason": "package (r21e) / hosts / tools: ld.lld: error: unable to find library -lpthread",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49521390974/attempts/1",
-    "status": "retry"
+    "attempts": 4,
+    "lastAttempt": "2026-12-15T11:23:59+00:00",
+    "reason": "package (r21e) / assemble: ValueError: .work/assemble/r21e/android-ndk-r21e/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49527763416/attempts/1",
+    "status": "manual"
   },
   "r22b": {
-    "attempts": 4,
-    "lastAttempt": "2026-12-15T03:12:32+00:00",
-    "reason": "package (r22b) / hosts / tools: ld.lld: error: unable to find library -lpthread",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49446217605/attempts/1",
+    "attempts": 5,
+    "lastAttempt": "2026-12-15T11:20:43+00:00",
+    "reason": "package (r22b) / assemble: ValueError: .work/assemble/r22b/android-ndk-r22b/sources/third_party/vulkan/src/build-android/jniLibs/arm64-v8a/libVkLayer_core_validation.so: disallowed DT_NEEDED: libstdc++.so",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49526628808/attempts/1",
     "status": "manual"
   }
 }
