@@ -47,7 +47,7 @@ The stable index URL is [`https://raw.githubusercontent.com/AndroidIDE-CN/AIDE-P
 
 ## Discovery and backfill
 
-At 03:27 UTC daily, `release.yml` reads [Google SDK XML](https://dl.google.com/android/repository/repository2-3.xml). It selects the latest stable revision of every major from r17 onward, plus fixed AGP defaults. Current stable tips are r17c, r18b, r19c, r20b, r21e, r22b, r23c, r24, r25c, r26d, r27d, r28c, r29 and r30. Only the newest beta or RC of the next major is queued, with RC taking precedence. Stable release ends preview discovery for that major. Existing public revisions and previews stay in the index.
+When run manually (there is no schedule), `release.yml` reads [Google SDK XML](https://dl.google.com/android/repository/repository2-3.xml). It selects the latest stable revision of every major from r17 onward, plus fixed AGP defaults. Current stable tips are r17c, r18b, r19c, r20b, r21e, r22b, r23c, r24, r25c, r26d, r27d, r28c, r29 and r30. Only the newest beta or RC of the next major is queued, with RC taking precedence. Stable release ends preview discovery for that major. Existing public revisions and previews stay in the index.
 
 The first two links below point to the Google Maven source JARs containing `ANDROID_GRADLE_PLUGIN_FIXED_DEFAULT_NDK_VERSION` in `NdkLocator.kt`. Later links point to Google's Compatibility tables. [versions.json](versions.json) pins historical defaults and verified downloads. Discovery checks [Google Maven metadata](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml) and release notes for new stable AGP series, logging warnings and retrying on the next scan if parsing fails.
 

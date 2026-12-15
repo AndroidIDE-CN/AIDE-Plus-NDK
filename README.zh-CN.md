@@ -47,7 +47,7 @@ r29 官方 Linux 包大小为 `783549481` 字节，SHA-1 为 `87e2bb7e9be5d6a1c6
 
 ## 自动发现与回填
 
-每天 UTC 03:27，`release.yml` 读取 [Google SDK XML](https://dl.google.com/android/repository/repository2-3.xml)，从 r17 起每个大版本取最新正式修订，另取 AGP 的固定默认 NDK。当前正式修订为 r17c、r18b、r19c、r20b、r21e、r22b、r23c、r24、r25c、r26d、r27d、r28c、r29、r30。只追最高正式版的下一个大版本的最新 beta 或 RC，RC 优先。转正后停止追该系列预发布版。已经公开的旧修订和预发布版仍保留在索引中。
+手动运行时（不设定时任务），`release.yml` 读取 [Google SDK XML](https://dl.google.com/android/repository/repository2-3.xml)，从 r17 起每个大版本取最新正式修订，另取 AGP 的固定默认 NDK。当前正式修订为 r17c、r18b、r19c、r20b、r21e、r22b、r23c、r24、r25c、r26d、r27d、r28c、r29、r30。只追最高正式版的下一个大版本的最新 beta 或 RC，RC 优先。转正后停止追该系列预发布版。已经公开的旧修订和预发布版仍保留在索引中。
 
 AGP 3.6 和 4.0 取 Google Maven 源码包 `NdkLocator.kt` 中的 `ANDROID_GRADLE_PLUGIN_FIXED_DEFAULT_NDK_VERSION`，其后按发布说明 Compatibility 表核实。[versions.json](versions.json) 保存历史默认值和已核对的下载锁。新 AGP 系列通过 [Maven 元数据](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml) 和发布说明自动补充，无法解析时在计划日志告警，下次再试。
 

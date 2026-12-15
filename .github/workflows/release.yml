@@ -1,7 +1,5 @@
 name: release
 on:
-  schedule:
-    - cron: '27 3 * * *'
   workflow_dispatch:
     inputs:
       tag: {description: 'Official NDK tag; empty selects the next batch', required: false, type: string, default: ''}
