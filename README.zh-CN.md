@@ -45,7 +45,42 @@ r29 官方 Linux 包大小为 `783549481` 字节，SHA-1 为 `87e2bb7e9be5d6a1c6
 
 [Google r29](https://github.com/android/ndk/releases/tag/r29) 于 2025-10-06 发布。本仓库的 [ARM64 验收](https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49327439934) 完成 Clang 编译、子进程调用 `ld.lld`、运行 hello、着色器编译和 `ndk-build` 生成 `libsmoke.so`。新包为 327,608,984 字节，下载 SHA-256 为 `78cf99d89c833ce79f154702ccb8ec0532904e3f15a57876f83d62ba408e0bbf`。
 
-`release.yml` 每天 UTC 03:27 从 Google XML 发现新版本及首批缺项，每次最多三个版本，并行两个。手动指定 `tag` 可以重打原版本。成功的冒烟摘要与待发布文件匹配后才能发布。失败记录见 [failed.json](failed.json)，待人工修复后按标签重试。预发布标记由官方 beta 或 rc 标签决定。实际可用的版本以公开索引为准。
+## 自动发现与回填
+
+每天 UTC 03:27，`release.yml` 读取 [Google SDK XML](https://dl.google.com/android/repository/repository2-3.xml)，从 r17 起每个大版本取最新正式修订，另取 AGP 的固定默认 NDK。当前正式修订为 r17c、r18b、r19c、r20b、r21e、r22b、r23c、r24、r25c、r26d、r27d、r28c、r29、r30。只追最高正式版的下一个大版本的最新 beta 或 RC，RC 优先。转正后停止追该系列预发布版。已经公开的旧修订和预发布版仍保留在索引中。
+
+AGP 3.6 和 4.0 取 Google Maven 源码包 `NdkLocator.kt` 中的 `ANDROID_GRADLE_PLUGIN_FIXED_DEFAULT_NDK_VERSION`，其后按发布说明 Compatibility 表核实。[versions.json](versions.json) 保存历史默认值和已核对的下载锁。新 AGP 系列通过 [Maven 元数据](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml) 和发布说明自动补充，无法解析时在计划日志告警，下次再试。
+
+| AGP | ndkVersion | NDK |
+|---|---|---|
+| [3.6](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/3.6.0/gradle-3.6.0-sources.jar) | 20.0.5594570 | r20 |
+| [4.0](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/4.0.0/gradle-4.0.0-sources.jar) | 21.0.6113669 | r21 |
+| [4.1](https://developer.android.com/build/releases/agp-4-1-0-release-notes) | 21.1.6352462 | r21b |
+| [4.2](https://developer.android.com/build/releases/agp-4-2-0-release-notes) – [7.2](https://developer.android.com/build/releases/agp-7-2-0-release-notes) | 21.4.7075529 | r21e |
+| [7.3](https://developer.android.com/build/releases/agp-7-3-0-release-notes) – [7.4](https://developer.android.com/build/releases/agp-7-4-0-release-notes) | 23.1.7779620 | r23b |
+| [8.0](https://developer.android.com/build/releases/agp-8-0-0-release-notes) – [8.3](https://developer.android.com/build/releases/agp-8-3-0-release-notes) | 25.1.8937393 | r25b |
+| [8.4](https://developer.android.com/build/releases/agp-8-4-0-release-notes) – [8.6](https://developer.android.com/build/releases/agp-8-6-0-release-notes) | 26.1.10909125 | r26b |
+| [8.7](https://developer.android.com/build/releases/agp-8-7-0-release-notes) – [8.13](https://developer.android.com/build/releases/agp-8-13-0-release-notes) | 27.0.12077973 | r27 |
+| [9.0](https://developer.android.com/build/releases/agp-9-0-0-release-notes) – [9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes) | 28.2.13676358 | r28c |
+
+去掉公开 Release、永久跳过的 `skip` 和待人工处理的 `manual`，按新到旧每批最多 3 个，并发 2 个。[failed.json](failed.json) 记录失败阶段、原因、run 和时间，初次失败后最多再试 3 次，每次至少隔 24 小时。官方 ARM64 包未通过时，自动重试优先用同版 x86_64 官方输入交叉编译。第四次失败转 `manual`，由单独的 `issues` job 同步 [build-failure 工单](https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/issues?q=label%3Abuild-failure)，同版追加评论，发布后关闭。修复并推至 main 后可执行 `gh workflow run release.yml --ref main -f tag=r26d`，手动重试可越过冷却和暂停。省略 tag 即执行下一批。复用同版成功阶段时传 `-f reuse_llvm_run_id=...` 或 `-f reuse_hosts_run_id=...`。发布前校验冒烟 SHA-256，按全部公开 Release 重建索引，`python3 -m packager.index --check` 失败则不推送。
+
+## 旧版布局和限制
+
+下表是配方，已发布版本以 [index.json](index.json) 为准。`H` 为 `linux-aarch64`，兼容相对链接为 `linux-arm64`、`linux-x86_64`。`L` 为 `toolchains/llvm/prebuilt/H`，`G` 为 `toolchains/<工具链名>-4.9/prebuilt/H`。普通工具在 `prebuilt/H/bin`，着色器工具在 `shader-tools/H`。GNU 前缀为 `aarch64-linux-android-`、`arm-linux-androideabi-`、`i686-linux-android-`、`x86_64-linux-android-`，对应 G 的目录名为 `aarch64-linux-android`、`arm-linux-androideabi`、`x86`、`x86_64`。
+
+| NDK | 默认链接器 / LLD | GNU 工具 | 头文件和库 |
+|---|---|---|---|
+| r17c | GNU / 无 | G/bin | 根 sysroot + platforms |
+| r18b | GNU / 有 | G/bin | 根 sysroot + platforms |
+| r19c、r20、r20b、r21、r21b、r21e | GNU / 有 | G/bin 和 L/bin | L/sysroot，保留根 sysroot 和 platforms |
+| r22b | LLD | G/bin 和 L/bin | L/sysroot |
+| r23b、r23c | LLD | L/bin 仅 as | L/sysroot |
+| r24 及以上 | LLD | 无 | L/sysroot |
+
+r17–r20 从各自清单中独立锁定 LLVM、Clang、LLD，r21 使用清单锁定的 LLVM 单仓。r17c 和 r22b 没有独立的 AOSP binutils 标签，分别使用该系列的 `ndk-r17b`、`ndk-r22`，实际提交随包记录。GNU 2.27 按每个目标构建，依据原包 `ld` 与 `ld.bfd`、`ld.gold` 的字节匹配选择别名。保留目标 libgcc 和 CRT。r17–r21 冒烟实际执行默认 GNU 链接及 BFD、gold，r22 也测两个 GNU 链接器。所有新包须通过 API 28 宿主 ELF 检查、arm64 bionic 下的编译链接运行、`ndk-build` 和校验过的 CMake 3.22.1 + Ninja 小工程。
+
+新包 `aide-package.json` 和旁置 JSON 记录 `layout`、`omitted`。自建包不带宿主 GCC、GDB、Python、桌面 simpleperf 或 RenderScript 编译器，早期精简 LLVM 也不带宿主 LLDB 和 clang-tools-extra。需要 Python 的调试脚本不保证可用。r17 的 ABI 表在打包时由原包 `meta/abis.json` 生成。冒烟指定 APP_PLATFORM、NDK_DEBUG、NDK_PROJECT_PATH=null 和输出目录。部分版本从 project.properties 推导平台、解析 AndroidManifest.xml 的 minSdkVersion 或 debuggable、生成 compile_commands.json 时仍调用 Python，使用这些功能须按该版脚本提供兼容的 `NDK_HOST_PYTHON`。
 
 ## 开发
 

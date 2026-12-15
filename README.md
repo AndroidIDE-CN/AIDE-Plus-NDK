@@ -45,7 +45,42 @@ The stable index URL is [`https://raw.githubusercontent.com/AndroidIDE-CN/AIDE-P
 
 [Google r29](https://github.com/android/ndk/releases/tag/r29) was released on 2025-10-06. The [ARM64 run](https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49327439934) compiled, linked via an `ld.lld` child, ran hello, compiled a shader and built `libsmoke.so` using `ndk-build`. The downloaded asset measured 327,608,984 bytes with SHA-256 `78cf99d89c833ce79f154702ccb8ec0532904e3f15a57876f83d62ba408e0bbf`.
 
-At 03:27 UTC daily, `release.yml` scans Google XML for new releases and missing initial tags. Each batch selects up to three tags with two concurrent builds. A manual `tag` rebuilds the same release. The archive must match its successful smoke digest. Entries in [failed.json](failed.json) await manual retry after a fix. Official beta and rc tags carry the prerelease flag. See the public index for availability.
+## Discovery and backfill
+
+At 03:27 UTC daily, `release.yml` reads [Google SDK XML](https://dl.google.com/android/repository/repository2-3.xml). It selects the latest stable revision of every major from r17 onward, plus fixed AGP defaults. Current stable tips are r17c, r18b, r19c, r20b, r21e, r22b, r23c, r24, r25c, r26d, r27d, r28c, r29 and r30. Only the newest beta or RC of the next major is queued, with RC taking precedence. Stable release ends preview discovery for that major. Existing public revisions and previews stay in the index.
+
+The first two links below point to the Google Maven source JARs containing `ANDROID_GRADLE_PLUGIN_FIXED_DEFAULT_NDK_VERSION` in `NdkLocator.kt`. Later links point to Google's Compatibility tables. [versions.json](versions.json) pins historical defaults and verified downloads. Discovery checks [Google Maven metadata](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml) and release notes for new stable AGP series, logging warnings and retrying on the next scan if parsing fails.
+
+| AGP | ndkVersion | NDK |
+|---|---|---|
+| [3.6](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/3.6.0/gradle-3.6.0-sources.jar) | 20.0.5594570 | r20 |
+| [4.0](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/4.0.0/gradle-4.0.0-sources.jar) | 21.0.6113669 | r21 |
+| [4.1](https://developer.android.com/build/releases/agp-4-1-0-release-notes) | 21.1.6352462 | r21b |
+| [4.2](https://developer.android.com/build/releases/agp-4-2-0-release-notes) – [7.2](https://developer.android.com/build/releases/agp-7-2-0-release-notes) | 21.4.7075529 | r21e |
+| [7.3](https://developer.android.com/build/releases/agp-7-3-0-release-notes) – [7.4](https://developer.android.com/build/releases/agp-7-4-0-release-notes) | 23.1.7779620 | r23b |
+| [8.0](https://developer.android.com/build/releases/agp-8-0-0-release-notes) – [8.3](https://developer.android.com/build/releases/agp-8-3-0-release-notes) | 25.1.8937393 | r25b |
+| [8.4](https://developer.android.com/build/releases/agp-8-4-0-release-notes) – [8.6](https://developer.android.com/build/releases/agp-8-6-0-release-notes) | 26.1.10909125 | r26b |
+| [8.7](https://developer.android.com/build/releases/agp-8-7-0-release-notes) – [8.13](https://developer.android.com/build/releases/agp-8-13-0-release-notes) | 27.0.12077973 | r27 |
+| [9.0](https://developer.android.com/build/releases/agp-9-0-0-release-notes) – [9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes) | 28.2.13676358 | r28c |
+
+Each batch skips public releases, permanent `skip` records and `manual` holds. It takes up to three tags newest first with two parallel builds. [failed.json](failed.json) tracks the stage, reason, run and timestamp. Three retries are allowed after the first failure, at least 24 hours apart. Automated retries of a failed official ARM64 package prefer rebuilding from the same revision's verified x86_64 input. After four failures a separate job synchronizes one [build-failure issue](https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/issues?q=label%3Abuild-failure) per `manual` tag. Further failures append comments and publication closes it. After pushing a fix, run `gh workflow run release.yml --ref main -f tag=r26d` to override a hold or cooldown. Omit the tag for the next batch. Reuse successful same-tag artifacts with `-f reuse_llvm_run_id=...` or `-f reuse_hosts_run_id=...`. Publication checks the smoke digest. Index regeneration checks all public releases and runs `python3 -m packager.index --check` before pushing.
+
+## Legacy layout and limitations
+
+See [index.json](index.json) for availability. The recipes use `H=linux-aarch64` with `linux-arm64` and `linux-x86_64` links. `L=toolchains/llvm/prebuilt/H` and `G=toolchains/<name>-4.9/prebuilt/H`. General tools live in `prebuilt/H/bin`, shaders under `shader-tools/H`. GNU prefixes are `aarch64-linux-android-`, `arm-linux-androideabi-`, `i686-linux-android-` and `x86_64-linux-android-`. G names are respectively `aarch64-linux-android`, `arm-linux-androideabi`, `x86` and `x86_64`.
+
+| NDK | Default / LLD available | GNU tools | Headers and libraries |
+|---|---|---|---|
+| r17c | GNU / no | G/bin | root sysroot + platforms |
+| r18b | GNU / yes | G/bin | root sysroot + platforms |
+| r19c, r20, r20b, r21, r21b, r21e | GNU / yes | G/bin and L/bin | L/sysroot plus root sysroot and platforms |
+| r22b | LLD | G/bin and L/bin | L/sysroot |
+| r23b, r23c | LLD | L/bin, as only | L/sysroot |
+| r24 onward | LLD | none | L/sysroot |
+
+The manifest pins split LLVM/Clang/LLD trees for r17–20 and the monorepo for r21. AOSP has no separate binutils tags for r17c and r22b. The recipes use `ndk-r17b` and `ndk-r22` respectively and record actual commits. Binutils 2.27 builds per target and matches upstream `ld` bytes to BFD or gold. Target libgcc and CRT remain. The smoke test exercises the GNU default for r17–21 plus both BFD and gold through r22. New packages must pass API 28 ELF checks, compile/link/run, ndk-build and a pinned CMake 3.22.1 + Ninja project on arm64 bionic.
+
+New archives record `layout` and `omitted` in `aide-package.json` and the sidecar. Custom builds omit host GCC, GDB, Python, desktop simpleperf and RenderScript compilers. Early minimal LLVM builds omit host LLDB and clang-tools-extra. Debug scripts requiring Python may not work. For r17 the ABI table is generated from `meta/abis.json` at package time. Smoke sets APP_PLATFORM, NDK_DEBUG, NDK_PROJECT_PATH=null and explicit output directories. Some releases still use Python to infer platforms from project.properties, read minSdkVersion or debuggable from AndroidManifest.xml, or generate compile_commands.json. Supply a compatible `NDK_HOST_PYTHON` for those paths.
 
 ## Development
 
