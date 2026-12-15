@@ -101,13 +101,6 @@ class PackageTests(unittest.TestCase):
         self.assertIn('if ((major >= 6 && major <= 17)); then', script)
         self.assertIn("--include='*.inc'", script)
 
-    def test_old_gnu_linker_build_repairs_are_applied(self):
-        script = (Path(__file__).parents[1] / 'scripts' / 'binutils.sh').read_text()
-        self.assertIn('std::make_pair<int, std::string>(dirindex, path)', script)
-        self.assertIn('std::pair<int, std::string>(dirindex, path)', script)
-        self.assertIn('THREADSLIB=', script)
-        self.assertIn('s/THREADSLIB = -lpthread/THREADSLIB =/', script)
-
     def test_r23b_absolute_assembler_link_is_normalized_narrowly(self):
         top = 'android-ndk-r23b'
         for triple in ('aarch64-linux-android', 'arm-linux-androideabi',

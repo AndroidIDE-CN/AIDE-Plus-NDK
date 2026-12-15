@@ -137,6 +137,10 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: {contents: read, issues: write}
     timeout-minutes: 10
+    # Each job reads the complete latest main ledger. Coalescing pending
+    # synchronizations preserves every manual tag while serializing the
+    # issue lookup/create pair so concurrent releases cannot create duplicates.
+    concurrency: ndk-failure-issues
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {ref: main, persist-credentials: false}

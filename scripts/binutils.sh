@@ -101,7 +101,7 @@ for triple in aarch64-linux-android arm-linux-androideabi i686-linux-android x86
       done
       if cmp -s "$original-ld" "$original-ld.gold"; then default=gold
       elif cmp -s "$original-ld" "$original-ld.bfd"; then default=bfd
-      else echo "Unrecognized upstream ld for $triple" >&2; exit 1; fi
+      else echo "error: unrecognized upstream ld for $triple" >&2; exit 1; fi
       ln -s "$triple-ld.$default" "$out/binutils/$triple-ld"
     fi
   )
