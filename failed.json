@@ -63,10 +63,11 @@
     "status": "manual"
   },
   "r23b": {
-    "attempts": 1,
-    "lastAttempt": "2026-12-14T21:49:20Z",
-    "reason": "first / compile: runner received shutdown signal at Clang AST, ninja interrupted",
-    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49396662267"
+    "attempts": 2,
+    "lastAttempt": "2026-12-15T03:13:06+00:00",
+    "reason": "package (r23b) / assemble: ValueError: NDK symlink escapes package: android-ndk-r23b/toolchains/llvm/prebuilt/linux-x86_64/arm-linux-androideabi/bin/as",
+    "run": "https://github.com/AndroidIDE-CN/AIDE-Plus-NDK/actions/runs/49442683199/attempts/1",
+    "status": "retry"
   },
   "r24": {
     "attempts": 3,
