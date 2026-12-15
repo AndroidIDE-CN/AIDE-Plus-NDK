@@ -55,6 +55,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(failed['r30']['reason'], 'link failed')
         self.assertEqual(reconcile(failed, ['r30'], {'r29', 'r30'}, 'success'), {})
         self.assertEqual(diagnostic('2026-01-01Z file.cpp:12: error: bad\n##[error]exit 1'), 'file.cpp:12: error: bad')
+        self.assertIn('cannot stat', diagnostic("2026-12-15Z cp: cannot stat 'glslang/LICENSE*': No such file\n##[error]exit 1"))
 
     @patch('packager.failures.subprocess.run')
     @patch('packager.failures.gh_json')

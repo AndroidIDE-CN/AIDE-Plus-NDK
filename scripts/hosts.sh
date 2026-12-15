@@ -111,7 +111,37 @@ if [[ -d $src/shaderc ]]; then
   done
   for dir in shaderc spirv-headers spirv-tools glslang; do
     mkdir -p "$out/licenses/$dir"
-    cp "$src/$dir"/LICENSE* "$out/licenses/$dir/"
+    git -C "$src/$dir" archive --prefix="$dir/" HEAD | gzip -n > "$out/sources/$dir.tar.gz"
+    licenses=("$src/$dir"/LICENSE*)
+    if [[ -f ${licenses[0]} ]]; then
+      cp "${licenses[@]}" "$out/licenses/$dir/"
+    elif [[ $dir == glslang ]]; then
+      # Older glslang has per-file BSD/MIT notices but no root LICENSE.
+      # Preserve the full original text of every tracked file carrying a
+      # copyright notice, as well as the exact source archive above.
+      python3 - "$src/$dir" "$out/licenses/$dir/SOURCE-NOTICES.txt" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+
+source, output = map(Path, sys.argv[1:])
+names = subprocess.check_output(['git', '-C', str(source), 'ls-files', '-z']).decode().split('\0')
+notices = []
+for name in names:
+    path = source / name
+    if not path.is_file():
+        continue
+    text = subprocess.check_output(['git', '-C', str(source), 'show', 'HEAD:' + name]).decode(errors='replace')
+    if 'copyright' in text.lower():
+        notices.append(name + '\n' + text)
+if not notices:
+    raise ValueError('glslang source contains no copyright notices')
+output.write_text('\n\n'.join(notices))
+PY
+    else
+      echo "error: missing upstream license for $dir" >&2
+      exit 1
+    fi
   done
 fi
 chmod 755 "$out"/bin/*
